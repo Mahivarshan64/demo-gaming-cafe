@@ -13,14 +13,16 @@ export function renderSetup(root) {
   root.innerHTML = `
     <section class="page-hero" data-controller-section="setup">
       <div class="shell">
-        <div class="section-tag-row">
-          <span class="section-glyph glyph-square glyph-active" aria-hidden="true"></span>
-          <span>02 // Arena Hardware</span>
+        <div class="page-hero-copy">
+          <div class="section-tag-row">
+            <span class="section-glyph glyph-square glyph-active" aria-hidden="true"></span>
+            <span>Arena setup</span>
+          </div>
+          <h1 class="section-title" style="margin-top:13px;">Built for 240Hz precision.</h1>
+          <p class="section-lead" style="margin-top:13px;">
+            Scroll to pull the controller apart into our five arena layers, then inspect every station inside ${CONFIG.brand.name}, ${CONFIG.location.area}.
+          </p>
         </div>
-        <h1 class="section-title" style="margin-top:13px;">Built for 240Hz precision.</h1>
-        <p class="section-lead" style="margin-top:13px;">
-          Scroll to pull the controller apart into our four arena layers, then inspect every station inside ${CONFIG.brand.name}, ${CONFIG.location.area}.
-        </p>
       </div>
     </section>
 
@@ -41,6 +43,11 @@ export function renderSetup(root) {
         </div>
       </div>
     </section>
+
+    <!-- Reserved Floating Zone -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="lounge-interior,hardware-macro,stream-booth"></div>
+    </div>
 
     <!-- Full Arena Zones -->
     <section class="band band--solid">

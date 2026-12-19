@@ -16,42 +16,52 @@ export function renderHome(root) {
     <section class="hero-section" data-controller-section="home">
       <div class="shell hero-layout">
         <div class="hero-copy">
+          <h1 class="hero-title">${CONFIG.brand.shortName}</h1>
+          <p class="hero-tagline">${CONFIG.brand.tagline}</p>
+
+          <button id="tilt-permission-btn" class="tilt-inline-link" type="button" hidden>
+            Enable tilt
+          </button>
+
           <div class="live-status-pill" aria-live="polite">
             <span id="live-status-dot" class="status-dot ${status.isOpen ? '' : 'is-closed'}" aria-hidden="true"></span>
             <span id="live-status-text">${status.statusText}</span>
           </div>
 
-          <h1 class="hero-title">${CONFIG.brand.shortName}</h1>
-          <p class="hero-tagline">${CONFIG.brand.tagline}</p>
           <p class="section-lead">${CONFIG.brand.heroSummary}</p>
 
           <div class="hero-actions">
-            <a href="/book" class="btn btn-primary" data-link>
+            <a href="/book" class="btn btn-primary hero-book-btn" data-link>
               <span class="nav-glyph glyph-cross" aria-hidden="true"></span>
               <span>Book a slot</span>
             </a>
-            <a href="${CONFIG.contact.phoneHref}" class="btn btn-ghost">
-              <span>Call ${CONFIG.contact.phone}</span>
+            <a href="${CONFIG.contact.phoneHref}" class="btn btn-ghost" aria-label="Call ${CONFIG.brand.name}">
+              <span>Call</span>
             </a>
           </div>
 
           <div class="hero-meta-strip" aria-label="Arena highlights">
-            <div>
+            <div class="meta-datum">
               <span class="meta-datum-val">${pc.count}</span>
-              <span class="meta-datum-key">RTX PCs · 240Hz</span>
+              <span class="meta-datum-key">PCs</span>
             </div>
-            <div>
+            <div class="meta-datum">
               <span class="meta-datum-val">0${consoleBay.count}</span>
-              <span class="meta-datum-key">65-inch console bays</span>
+              <span class="meta-datum-key">Console bays</span>
             </div>
-            <div>
-              <span class="meta-datum-val">0${racing.count} + 0${vr.count}</span>
-              <span class="meta-datum-key">Sim rigs &amp; VR pods</span>
+            <div class="meta-datum">
+              <span class="meta-datum-val">0${vr.count} + 0${racing.count}</span>
+              <span class="meta-datum-key">VR + racing</span>
             </div>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- Reserved Floating Zone 1 (strictly between Hero and Rates) -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="lounge-interior,pc-zone,world-orbital"></div>
+    </div>
 
     <!-- Scroll Section 1: Rates (Triangle Button) -->
     <section class="band controller-band" data-controller-section="rates">
@@ -59,7 +69,7 @@ export function renderHome(root) {
         <div class="band-rail hud-frame interactive-surface">
           <div class="section-tag-row">
             <span class="section-glyph glyph-triangle" aria-hidden="true"></span>
-            <span>Triangle // Rates &amp; Passes</span>
+            <span>Rates and passes</span>
           </div>
           <h2 class="section-title--md" style="margin-top:13px;">Honest hourly rates. Live slot pricing.</h2>
           <p class="section-lead" style="margin-top:13px;">
@@ -91,13 +101,18 @@ export function renderHome(root) {
       </div>
     </section>
 
+    <!-- Reserved Floating Zone 2 (strictly between Rates and Setup) -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="console-bay,racing-rig,vr-pod"></div>
+    </div>
+
     <!-- Scroll Section 2: Setup (Square Button) -->
     <section class="band controller-band" data-controller-section="setup">
       <div class="shell">
         <div class="band-rail band-rail--right hud-frame interactive-surface">
           <div class="section-tag-row">
             <span class="section-glyph glyph-square" aria-hidden="true"></span>
-            <span>Square // Arena Setup</span>
+            <span>Arena setup</span>
           </div>
           <h2 class="section-title--md" style="margin-top:13px;">Tuned like an esports stage, not a backroom.</h2>
           <p class="section-lead" style="margin-top:13px;">
@@ -125,13 +140,18 @@ export function renderHome(root) {
       </div>
     </section>
 
+    <!-- Reserved Floating Zone 3 (strictly between Setup and Events) -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="friday-finals,world-exoplanet,lan-squad"></div>
+    </div>
+
     <!-- Scroll Section 3: Events (Circle Button) -->
     <section class="band controller-band" data-controller-section="events">
       <div class="shell">
         <div class="band-rail hud-frame interactive-surface">
           <div class="section-tag-row">
             <span class="section-glyph glyph-circle" aria-hidden="true"></span>
-            <span>Circle // Tournaments &amp; LAN</span>
+            <span>Events and finals</span>
           </div>
           <h2 class="section-title--md" style="margin-top:13px;">${CONFIG.events.nextTournament.prizePool} on the line every Friday.</h2>
           <p class="section-lead" style="margin-top:13px;">
@@ -159,13 +179,18 @@ export function renderHome(root) {
       </div>
     </section>
 
+    <!-- Reserved Floating Zone 4 (strictly between Events and Book) -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="controller-hands,world-megacity,snack-counter"></div>
+    </div>
+
     <!-- Scroll Section 4: Book (Big Cross Button) -->
     <section class="band controller-band" data-controller-section="book">
       <div class="shell">
         <div class="band-rail band-rail--right hud-frame hud-frame--active interactive-surface">
           <div class="section-tag-row">
             <span class="section-glyph glyph-cross" aria-hidden="true"></span>
-            <span>Cross // Instant WhatsApp Desk</span>
+            <span>Instant WhatsApp desk</span>
           </div>
           <h2 class="section-title--md" style="margin-top:13px;">Skip the walk-in wait. Confirm on WhatsApp.</h2>
           <p class="section-lead" style="margin-top:13px;">
@@ -186,7 +211,7 @@ export function renderHome(root) {
           <div>
             <div class="section-tag-row">
               <span class="section-glyph glyph-reticle" aria-hidden="true"></span>
-              <span>${CONFIG.location.city} Regulars</span>
+              <span>${CONFIG.location.city} regulars</span>
             </div>
             <h2 class="section-title--md" style="margin-top:13px;">What players say after a session.</h2>
           </div>
@@ -215,7 +240,6 @@ export function renderHome(root) {
     </section>
   `;
 
-  // Update live seat count gently every 60 seconds
   const intervalId = window.setInterval(() => {
     const next = getArenaLiveStatus();
     const textEl = document.getElementById('live-status-text');

@@ -18,14 +18,16 @@ export function renderEvents(root) {
   root.innerHTML = `
     <section class="page-hero" data-controller-section="events">
       <div class="shell">
-        <div class="section-tag-row">
-          <span class="section-glyph glyph-circle glyph-active" aria-hidden="true"></span>
-          <span>03 // Arena Calendar &amp; Ladder</span>
+        <div class="page-hero-copy">
+          <div class="section-tag-row">
+            <span class="section-glyph glyph-circle glyph-active" aria-hidden="true"></span>
+            <span>Events and finals</span>
+          </div>
+          <h1 class="section-title" style="margin-top:13px;">${t.title}</h1>
+          <p class="section-lead" style="margin-top:13px;">
+            ${t.subtitle}. ${t.dayLabel}.
+          </p>
         </div>
-        <h1 class="section-title" style="margin-top:13px;">${t.title}</h1>
-        <p class="section-lead" style="margin-top:13px;">
-          ${t.subtitle}. ${t.dayLabel}.
-        </p>
       </div>
     </section>
 
@@ -86,6 +88,11 @@ export function renderEvents(root) {
       </div>
     </section>
 
+    <!-- Reserved Floating Zone -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="friday-finals,lan-squad,world-circuit"></div>
+    </div>
+
     <!-- Past Winners Sample Leaderboard -->
     <section class="band band--carbon">
       <div class="shell">
@@ -99,9 +106,9 @@ export function renderEvents(root) {
             <thead>
               <tr>
                 <th scope="col">Rank</th>
-                <th scope="col">Squad / Player</th>
-                <th scope="col">Discipline</th>
-                <th scope="col">Score / Time</th>
+                <th scope="col">Squad / player</th>
+                <th scope="col" class="col-hide-sm">Discipline</th>
+                <th scope="col">Score / time</th>
                 <th scope="col">Payout</th>
               </tr>
             </thead>
@@ -112,7 +119,7 @@ export function renderEvents(root) {
                   <tr>
                     <td class="col-num accent-text">${row.rank}</td>
                     <td><strong style="font-family:var(--font-display); font-weight:500;">${row.squad}</strong></td>
-                    <td class="muted">${row.discipline}</td>
+                    <td class="muted col-hide-sm">${row.discipline}</td>
                     <td class="col-num">${row.points}</td>
                     <td class="col-num">${row.prize}</td>
                   </tr>

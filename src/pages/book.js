@@ -17,14 +17,16 @@ export function renderBook(root, { searchParams }) {
   root.innerHTML = `
     <section class="page-hero" data-controller-section="book">
       <div class="shell">
-        <div class="section-tag-row">
-          <span class="section-glyph glyph-cross glyph-active" aria-hidden="true"></span>
-          <span>04 // Instant WhatsApp Desk</span>
+        <div class="page-hero-copy">
+          <div class="section-tag-row">
+            <span class="section-glyph glyph-cross glyph-active" aria-hidden="true"></span>
+            <span>Book a slot</span>
+          </div>
+          <h1 class="section-title" style="margin-top:13px;">Book your slot</h1>
+          <p class="section-lead" style="margin-top:13px;">
+            Fill in your session details below. One tap opens WhatsApp with your formatted booking ready to send to ${CONFIG.brand.shortName}.
+          </p>
         </div>
-        <h1 class="section-title" style="margin-top:13px;">Book your slot</h1>
-        <p class="section-lead" style="margin-top:13px;">
-          Fill in your session details below. One tap opens WhatsApp with your formatted booking ready to send to ${CONFIG.brand.shortName}.
-        </p>
       </div>
     </section>
 
@@ -146,6 +148,11 @@ export function renderBook(root, { searchParams }) {
         </div>
       </div>
     </section>
+
+    <!-- Reserved Floating Zone -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="controller-hands,snack-counter,world-megacity"></div>
+    </div>
 
     <!-- Map Section -->
     <section class="band band--carbon">

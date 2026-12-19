@@ -4,7 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CONFIG } from '../config.js';
 import { playControllerClick } from './sound.js';
 import { prefersReducedMotion } from './transitions.js';
-import { renderControllerFallbackSvg } from './controller-fallback.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,8 +19,6 @@ gsap.registerPlugin(ScrollTrigger);
 export function createControllerEngine() {
   const stageEl = document.getElementById('controller-stage');
   const canvasEl = document.getElementById('controller-canvas');
-  const fallbackEl = document.getElementById('controller-fallback');
-  const tiltBtn = document.getElementById('tilt-permission-btn');
   const stickHint = document.getElementById('stick-hint');
   const explodedLabelsEl = document.getElementById('exploded-labels');
 
@@ -80,45 +77,17 @@ export function createControllerEngine() {
   let highFrameStrikes = 0;
 
   function useFallback(reason) {
-    mode = 'fallback';
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-    if (canvasEl) canvasEl.hidden = true;
-    if (stickHint) stickHint.classList.remove('is-visible');
-    if (tiltBtn) tiltBtn.hidden = true;
-    if (fallbackEl) {
-      fallbackEl.hidden = false;
-      updateFallbackRender();
+    // Never show a flat outline fallback controller; simply lower DPR or render static 3D frame.
+    if (renderer) {
+      renderer.setPixelRatio(1);
+      if (scene && camera) renderer.render(scene, camera);
     }
     if (reason) {
-      stageEl?.setAttribute('data-render-mode', `fallback-${reason}`);
+      stageEl?.setAttribute('data-render-mode', `lite-${reason}`);
     }
   }
 
-  function updateFallbackRender() {
-    if (!fallbackEl || mode !== 'fallback') return;
-    fallbackEl.innerHTML = renderControllerFallbackSvg(activeButton, explodeCurrent);
-    const svg = fallbackEl.querySelector('svg');
-    if (svg) {
-      const isDesktop = window.innerWidth >= 1024;
-      const isHome = currentRoute === '/';
-      if (explodeCurrent > 0.05) {
-        svg.style.transform = 'translate3d(0, 0, 0) scale(1.04)';
-        svg.style.opacity = '0.96';
-      } else if (isHome && isDesktop) {
-        svg.style.transform = 'translate3d(20%, 0, 0) scale(1.02)';
-        svg.style.opacity = '0.94';
-      } else if (isHome) {
-        svg.style.transform = 'translate3d(0, -24vh, 0) scale(0.92)';
-        svg.style.opacity = '0.92';
-      } else {
-        svg.style.transform = isDesktop ? 'translate3d(26%, 6%, 0) scale(0.84)' : 'translate3d(0, 0, 0) scale(0.8)';
-        svg.style.opacity = '0.28';
-      }
-    }
-  }
+  function updateFallbackRender() {}
 
   function createStudioEnvironment(glRenderer) {
     const pmrem = new THREE.PMREMGenerator(glRenderer);
@@ -766,9 +735,10 @@ export function createControllerEngine() {
       };
 
       if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
-        if (tiltBtn) {
-          tiltBtn.hidden = false;
-          tiltBtn.addEventListener('click', async () => {
+        const inlineTiltBtn = document.getElementById('tilt-permission-btn');
+        if (inlineTiltBtn) {
+          inlineTiltBtn.hidden = false;
+          inlineTiltBtn.addEventListener('click', async () => {
             try {
               const res = await window.DeviceOrientationEvent.requestPermission();
               if (res === 'granted') {
@@ -777,7 +747,7 @@ export function createControllerEngine() {
             } catch {
               // Fall back silently to idle sway
             }
-            tiltBtn.hidden = true;
+            inlineTiltBtn.hidden = true;
           });
         }
       } else {

@@ -43,14 +43,16 @@ export function renderRates(root) {
   root.innerHTML = `
     <section class="page-hero" data-controller-section="rates">
       <div class="shell">
-        <div class="section-tag-row">
-          <span class="section-glyph glyph-triangle glyph-active" aria-hidden="true"></span>
-          <span>01 // HUD Price Board</span>
+        <div class="page-hero-copy">
+          <div class="section-tag-row">
+            <span class="section-glyph glyph-triangle glyph-active" aria-hidden="true"></span>
+            <span>Rates and passes</span>
+          </div>
+          <h1 class="section-title" style="margin-top:13px;">Rates &amp; slot finder</h1>
+          <p class="section-lead" style="margin-top:13px;">
+            Transparent INR pricing at ${CONFIG.brand.name}, ${CONFIG.location.area}. Calculate your exact squad total below and book directly on WhatsApp.
+          </p>
         </div>
-        <h1 class="section-title" style="margin-top:13px;">Rates &amp; Slot Finder</h1>
-        <p class="section-lead" style="margin-top:13px;">
-          Transparent INR pricing at ${CONFIG.brand.name}, ${CONFIG.location.area}. Calculate your exact squad total below and book directly on WhatsApp.
-        </p>
       </div>
     </section>
 
@@ -66,9 +68,9 @@ export function renderRates(root) {
             <thead>
               <tr>
                 <th scope="col">Zone</th>
-                <th scope="col">Capacity</th>
-                <th scope="col">Standard Rate</th>
-                <th scope="col">Pack / Detail</th>
+                <th scope="col" class="col-hide-sm">Capacity</th>
+                <th scope="col">Standard rate</th>
+                <th scope="col" class="col-hide-sm">Pack / detail</th>
               </tr>
             </thead>
             <tbody>
@@ -80,9 +82,9 @@ export function renderRates(root) {
                       <strong style="font-family:var(--font-display); font-weight:500;">${d.name}</strong>
                       <div class="muted" style="font-size:13px; margin-top:3px;">${d.specs}</div>
                     </td>
-                    <td class="col-num">${d.count} ${d.unitLabel}</td>
+                    <td class="col-num col-hide-sm">${d.count} ${d.unitLabel}</td>
                     <td class="col-price">${d.rateLabel}</td>
-                    <td class="col-num muted">${d.packLabel}</td>
+                    <td class="col-num muted col-hide-sm">${d.packLabel}</td>
                   </tr>
                 `
                 )
@@ -109,6 +111,11 @@ export function renderRates(root) {
         </div>
       </div>
     </section>
+
+    <!-- Reserved Floating Zone -->
+    <div class="floating-zone">
+      <div class="shell" data-floating-zone="pc-zone,world-circuit,hardware-macro"></div>
+    </div>
 
     <!-- Live Slot Finder -->
     <section class="band band--carbon" id="slot-finder">

@@ -17,15 +17,15 @@
     <div class="boot-grid" aria-hidden="true"></div>
     <div class="boot-inner">
       <div class="boot-meta">
-        <span class="mono-tag" data-boot-brand>NOCLIP // ARENA HUD</span>
-        <span class="mono-tag" data-boot-loc>GANDHIPURAM · CBE</span>
+        <span class="mono-tag" data-boot-brand>NOCLIP Arena HUD</span>
+        <span class="mono-tag" data-boot-loc>Gandhipuram · Coimbatore</span>
       </div>
       <div class="boot-reticle" aria-hidden="true">
         <span class="boot-ring"></span>
         <span class="boot-dot"></span>
       </div>
       <p class="boot-prompt" id="boot-prompt-text">Press start</p>
-      <p class="boot-hint">Tap, click, or press any key to initialize arena</p>
+      <p class="boot-hint">Tap, click, or press any key to enter</p>
     </div>
   </div>
 
@@ -37,22 +37,16 @@
     <div class="power-scanline"></div>
   </div>
 
-  <!-- Fixed 3D Controller & Fallback Stage -->
+  <!-- Fixed 3D Controller Stage (sole controller across the entire site) -->
   <div id="controller-stage" class="controller-stage" aria-hidden="true">
     <canvas id="controller-canvas" class="controller-canvas"></canvas>
-    <div id="controller-fallback" class="controller-fallback" hidden></div>
+    <svg id="exploded-leaders" class="exploded-leaders" hidden></svg>
     <div id="exploded-labels" class="exploded-labels" hidden></div>
-    <button id="tilt-permission-btn" class="tilt-permission-btn" type="button" hidden>
-      Enable tilt
-    </button>
     <div id="stick-hint" class="stick-hint" aria-hidden="true">
       <span class="stick-hint-dot"></span>
       <span>Drag sticks to steer</span>
     </div>
   </div>
-
-  <!-- Persistent Floating Images Layer -->
-  <div id="floating-layer" class="floating-layer" aria-hidden="true"></div>
 
   <!-- Top HUD Header -->
   <header id="site-header" class="site-header">
@@ -60,7 +54,7 @@
       <a href="/" class="brand-mark" data-link aria-label="Home">
         <span class="brand-glyph" aria-hidden="true"></span>
         <span class="brand-name" data-brand-short>NOCLIP</span>
-        <span class="brand-sub" data-brand-sub>ESPORTS LOUNGE</span>
+        <span class="brand-sub" data-brand-sub>Esports Lounge</span>
       </a>
 
       <nav class="main-nav" aria-label="Primary navigation">
@@ -87,6 +81,8 @@
       </nav>
 
       <div class="header-controls">
+        <span id="hud-clock" class="hud-clock mono" aria-label="Coimbatore local time">--:--:--</span>
+
         <button
           id="sound-toggle"
           class="hud-icon-btn"
@@ -118,10 +114,10 @@
     <!-- Mobile Navigation Drawer -->
     <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
       <a href="/" class="drawer-link" data-link data-route="/"><span>00</span><span>Lobby</span></a>
-      <a href="/rates" class="drawer-link" data-link data-route="/rates"><span class="nav-glyph glyph-triangle" aria-hidden="true"></span><span>Rates &amp; Passes</span></a>
-      <a href="/setup" class="drawer-link" data-link data-route="/setup"><span class="nav-glyph glyph-square" aria-hidden="true"></span><span>Arena Setup</span></a>
-      <a href="/events" class="drawer-link" data-link data-route="/events"><span class="nav-glyph glyph-circle" aria-hidden="true"></span><span>Events &amp; Finals</span></a>
-      <a href="/book" class="drawer-link drawer-link-accent" data-link data-route="/book"><span class="nav-glyph glyph-cross" aria-hidden="true"></span><span>Book a Slot</span></a>
+      <a href="/rates" class="drawer-link" data-link data-route="/rates"><span class="nav-glyph glyph-triangle" aria-hidden="true"></span><span>Rates and passes</span></a>
+      <a href="/setup" class="drawer-link" data-link data-route="/setup"><span class="nav-glyph glyph-square" aria-hidden="true"></span><span>Arena setup</span></a>
+      <a href="/events" class="drawer-link" data-link data-route="/events"><span class="nav-glyph glyph-circle" aria-hidden="true"></span><span>Events and finals</span></a>
+      <a href="/book" class="drawer-link drawer-link-accent" data-link data-route="/book"><span class="nav-glyph glyph-cross" aria-hidden="true"></span><span>Book a slot</span></a>
     </nav>
   </header>
 
@@ -137,7 +133,7 @@
       <span class="nav-glyph glyph-cross" aria-hidden="true"></span>
       <span>Book slot</span>
     </a>
-    <a href="tel:+919876543210" class="dock-btn" id="dock-call">
+    <a href="tel:+919876543210" class="dock-btn" id="dock-call" aria-label="Call NOCLIP Esports Lounge">
       <span>Call</span>
     </a>
     <a href="#" class="dock-btn" id="dock-directions" target="_blank" rel="noopener noreferrer">
