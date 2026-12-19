@@ -337,7 +337,7 @@ export const CONFIG = {
     {
       id: 'lounge-interior',
       src: '/assets/lounge-interior.webp',
-      fallback: '/assets/lounge-interior.svg',
+      fallback: '/assets/lounge-interior.jpg',
       width: 640,
       height: 420,
       label: 'Arena floor · Gandhipuram',
@@ -349,7 +349,7 @@ export const CONFIG = {
     {
       id: 'pc-zone',
       src: '/assets/pc-zone.webp',
-      fallback: '/assets/pc-zone.svg',
+      fallback: '/assets/pc-zone.jpg',
       width: 640,
       height: 420,
       label: 'PC zone · 24 seats',
@@ -361,7 +361,7 @@ export const CONFIG = {
     {
       id: 'console-bay',
       src: '/assets/console-bay.webp',
-      fallback: '/assets/console-bay.svg',
+      fallback: '/assets/console-bay.jpg',
       width: 640,
       height: 420,
       label: 'Console bay · 65 inch',
@@ -373,7 +373,7 @@ export const CONFIG = {
     {
       id: 'vr-pod',
       src: '/assets/vr-pod.webp',
-      fallback: '/assets/vr-pod.svg',
+      fallback: '/assets/vr-pod.jpg',
       width: 560,
       height: 680,
       label: 'VR pod 02 · Room scale',
@@ -385,7 +385,7 @@ export const CONFIG = {
     {
       id: 'racing-rig',
       src: '/assets/racing-rig.webp',
-      fallback: '/assets/racing-rig.svg',
+      fallback: '/assets/racing-rig.jpg',
       width: 640,
       height: 420,
       label: 'Sim grid · 6 cockpits',
@@ -397,7 +397,7 @@ export const CONFIG = {
     {
       id: 'friday-finals',
       src: '/assets/friday-finals.webp',
-      fallback: '/assets/friday-finals.svg',
+      fallback: '/assets/friday-finals.jpg',
       width: 640,
       height: 420,
       label: 'Friday finals · ₹10,000 pool',
@@ -409,7 +409,7 @@ export const CONFIG = {
     {
       id: 'controller-hands',
       src: '/assets/controller-hands.webp',
-      fallback: '/assets/controller-hands.svg',
+      fallback: '/assets/controller-hands.jpg',
       width: 600,
       height: 440,
       label: 'Input · 1000Hz polling',
@@ -421,7 +421,7 @@ export const CONFIG = {
     {
       id: 'snack-counter',
       src: '/assets/snack-counter.webp',
-      fallback: '/assets/snack-counter.svg',
+      fallback: '/assets/snack-counter.jpg',
       width: 600,
       height: 440,
       label: 'Fuel bar · Shakes & brew',
@@ -433,7 +433,7 @@ export const CONFIG = {
     {
       id: 'stream-booth',
       src: '/assets/stream-booth.webp',
-      fallback: '/assets/stream-booth.svg',
+      fallback: '/assets/stream-booth.jpg',
       width: 640,
       height: 420,
       label: 'Broadcast · Stream booth',
@@ -445,7 +445,7 @@ export const CONFIG = {
     {
       id: 'world-orbital',
       src: '/assets/world-orbital.webp',
-      fallback: '/assets/world-orbital.svg',
+      fallback: '/assets/world-orbital.jpg',
       width: 640,
       height: 420,
       label: 'World 01 · Orbital dock',
@@ -457,7 +457,7 @@ export const CONFIG = {
     {
       id: 'world-exoplanet',
       src: '/assets/world-exoplanet.webp',
-      fallback: '/assets/world-exoplanet.svg',
+      fallback: '/assets/world-exoplanet.jpg',
       width: 640,
       height: 420,
       label: 'World 02 · Basalt ridge',
@@ -469,7 +469,7 @@ export const CONFIG = {
     {
       id: 'world-megacity',
       src: '/assets/world-megacity.webp',
-      fallback: '/assets/world-megacity.svg',
+      fallback: '/assets/world-megacity.jpg',
       width: 580,
       height: 660,
       label: 'World 03 · Sector 09',
@@ -481,7 +481,7 @@ export const CONFIG = {
     {
       id: 'world-circuit',
       src: '/assets/world-circuit.webp',
-      fallback: '/assets/world-circuit.svg',
+      fallback: '/assets/world-circuit.jpg',
       width: 640,
       height: 420,
       label: 'World 04 · Apex circuit',
@@ -493,7 +493,7 @@ export const CONFIG = {
     {
       id: 'lan-squad',
       src: '/assets/lan-squad.webp',
-      fallback: '/assets/lan-squad.svg',
+      fallback: '/assets/lan-squad.jpg',
       width: 640,
       height: 420,
       label: 'LAN night · 5-stack row',
@@ -505,7 +505,7 @@ export const CONFIG = {
     {
       id: 'hardware-macro',
       src: '/assets/hardware-macro.webp',
-      fallback: '/assets/hardware-macro.svg',
+      fallback: '/assets/hardware-macro.jpg',
       width: 600,
       height: 440,
       label: 'Hardware · 240Hz optical',

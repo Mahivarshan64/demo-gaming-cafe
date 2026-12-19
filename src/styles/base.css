@@ -833,6 +833,7 @@ p {
 .main-content textarea,
 .main-content label,
 .main-content iframe,
+.main-content .hud-table-wrap,
 .main-content .interactive-surface {
   pointer-events: auto;
 }

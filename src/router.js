@@ -34,10 +34,10 @@ export function createRouter({ routes, mountEl, onRouteChange }) {
     }
   }
 
-  async function render(path, { transition = true, push = false, query = '' } = {}) {
+  async function render(path, { transition = true, push = false, query = '', hash = '' } = {}) {
     const targetPath = normalizePath(path);
     if (isTransitioning) return;
-    if (targetPath === currentPath && !query) {
+    if (targetPath === currentPath && !query && !hash) {
       closeMobileDrawer();
       return;
     }
@@ -62,11 +62,20 @@ export function createRouter({ routes, mountEl, onRouteChange }) {
       currentPath = targetPath;
 
       if (push) {
-        const nextUrl = query ? `${targetPath}?${query}` : targetPath;
+        const nextUrl = `${targetPath}${query ? `?${query}` : ''}${hash ? `#${hash}` : ''}`;
         window.history.pushState({ path: targetPath }, '', nextUrl);
       }
 
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      if (hash) {
+        const targetEl = document.getElementById(hash);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        }
+      } else {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
       updateNavHighlight(targetPath);
       updateRouteMeta(targetPath);
 
@@ -93,7 +102,8 @@ export function createRouter({ routes, mountEl, onRouteChange }) {
       return;
     }
     const query = url.search.replace(/^\?/, '');
-    render(url.pathname, { transition: true, push: true, query });
+    const hash = url.hash.replace(/^#/, '');
+    render(url.pathname, { transition: true, push: true, query, hash });
   }
 
   // Intercept internal [data-link] clicks

@@ -92,7 +92,7 @@ export function renderBook(root, { searchParams }) {
         </form>
 
         <!-- Tournament Alerts WhatsApp Opt-in + Arena Desk Info -->
-        <div style="display:grid; gap:21px; align-content:start;">
+        <div id="alerts" style="display:grid; gap:21px; align-content:start;">
           <form id="alerts-form" class="hud-frame hud-form interactive-surface">
             <div>
               <span class="mono accent-text" style="font-size:12px;">WEEKLY FRIDAY DROPS</span>
