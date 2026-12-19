@@ -1,25 +1,24 @@
 # PROJECT_STATE — NOCLIP Esports Lounge
 
-Last updated: Phase 2 complete.
+Last updated: Phase 3 complete.
 
 ## Completed Phases
 - [x] **Phase 1: Foundation, Config, Tokens, Fonts, Router & Power-Cycle Transition**
-  - Vite + vanilla ES modules, self-hosted Latin-only fonts (Unbounded, Geist, Geist Mono), design tokens, History API router, 600ms CRT power-cycle transition, sticky phone dock, sound toggle, LocalBusiness JSON-LD, `vercel.json`.
 - [x] **Phase 2: 3D Controller Engine (`src/fx/controller.js` + `src/fx/controller-fallback.js`)**
-  - Original low-poly architectural controller modeled from primitives/extruded chamfered body, shoulder bumpers, angled triggers, milled Chrome D-pad, four geometric face buttons (oversized Cross button for Book), dual analog sticks, and glowing internal Signal orange core.
-  - Procedural PMREM studio environment map + Carbon/Chrome/Signal orange lighting (no purple/RGB).
-  - Idle float + laptop cursor tracking + mobile DeviceOrientation tilt (with iOS "Enable tilt" permission prompt) + raycasted interactive stick dragging that nudges the scene.
-  - GSAP ScrollTrigger integration for section-mapped button presses (triangle/square/circle/cross), heading glyph highlights, and sound blips.
-  - Frame-time performance monitor (>14ms auto-degrade DPR & lights, >18ms persistent fallback) + `prefers-reduced-motion` pre-rendered SVG still cross-fade fallback.
-  - Built and verified cleanly (`npm run build`).
+- [x] **Phase 3: Floating Holographic Images & Exploded View (`src/fx/floating-images.js` + `src/pages/setup.js`)**
+  - Built layered floating holographic HUD frames (`<picture>` WebP + fallback SVG, lazy-load, explicit width/height, HUD labels) with slow drift, depth parallax, hover/orientation tilt, and stick-nudge reaction.
+  - Phone-safe layout: 3–4 compact cards at peripheral/inter-section zones behind main text, zero overlap on buttons or inputs.
+  - Generated 15 architectural HUD SVG fallback placeholders in `public/assets/*.svg` (to be paired with Nano Banana generated WebP assets in Phase 5).
+  - Wired `/setup` exploded-controller scroll track with live 3D layer separation, projected callout labels ("24 PCs", "6 Racing Rigs", "8 Console Bays", "2 VR Pods"), and full zone specifications.
+  - Verified clean build (`npm run build`).
 
 ## Next Phase
-- [ ] **Phase 3: Floating Images System & Exploded View**
-  - Create crisp stylized architectural HUD SVG placeholders for all 15 image slots in `public/assets/` (to be upgraded with generated original WebP images in Phase 5).
-  - Build `src/fx/floating-images.js`: layered holographic HUD frames (`<picture>` WebP + fallback, lazy-load, explicit width/height, alt text, chrome frame + HUD label), slow drift, scroll parallax, hover/phone tilt, stick-nudge response, paused when tab hidden, reduced-motion static fallback, and phone layout (3–5 smaller cards drifting safely without blocking text or buttons).
-  - Wire full `/setup` exploded-controller scroll track with floating callout labels ("24 PCs", "6 Racing Rigs", "8 Console Bays", "2 VR Pods").
+- [ ] **Phase 4: Full Pages (Home, Rates, Setup, Events, Book)**
+  - Home (`/`): live status updating every minute, key arena metrics strip, scroll-mapped button sections with real teaser data, 6 Coimbatore player reviews + aggregate rating, strong WhatsApp booking CTAs.
+  - Rates (`/rates`): HUD price board (aligned columns, mono numbers), Night Pass bar, Bronze/Silver/Gold memberships, interactive Slot Finder (device, date, start time, hours/sessions, players -> live price calculation including 5-hour PC pack optimization -> pre-filled WhatsApp booking button).
+  - Events (`/events`): Live second-by-second countdown to next Friday tournament, ₹10,000 prize pool, WhatsApp registration, past winners leaderboard table, LAN nights, birthday & college squad bookings.
+  - Book (`/book`): WhatsApp booking form (pre-filled from query params if coming from Rates/Setup, neat structured WhatsApp message), "Get tournament alerts on WhatsApp" sign-up (front-end state + commented n8n / WhatsApp Business API hook), map embed, address, hours, parking.
 
 ## Remaining Phases
-- [ ] **Phase 4: Full Pages (Home, Rates, Setup, Events, Book)**
-- [ ] **Phase 5: Real Original Images / IMAGE_PROMPTS.md, Sound, SEO, A11y & Responsive QA**
+- [ ] **Phase 5: Real Original Images + IMAGE_PROMPTS.md, Sound, SEO, A11y & Responsive QA**
 - [ ] **Phase 6: README & Final Verification**

@@ -17,6 +17,7 @@ import { applyThemeTokens, injectLocalBusinessSchema } from './seo.js';
 import { createRouter } from './router.js';
 import { initSound } from './fx/sound.js';
 import { createControllerEngine } from './fx/controller.js';
+import { createFloatingImages } from './fx/floating-images.js';
 
 import { renderHome } from './pages/home.js';
 import { renderRates } from './pages/rates.js';
@@ -149,6 +150,7 @@ function boot() {
 
   const mountEl = document.getElementById('main-content');
   const controller = createControllerEngine();
+  const floatingImages = createFloatingImages();
 
   createRouter({
     mountEl,
@@ -161,6 +163,7 @@ function boot() {
     },
     onRouteChange(path) {
       controller.onRouteChange(path);
+      floatingImages.onRouteChange(path);
       window.dispatchEvent(new CustomEvent('noclip:route', { detail: { path } }));
     }
   });

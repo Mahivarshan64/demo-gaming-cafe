@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" width="600" height="440">
+  <defs>
+    <pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#A9B1BD" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="#15171C"/>
+  <rect width="100%" height="100%" fill="url(#g)"/>
+  <rect x="58" y="166" width="88.8" height="96" fill="#1E222A" stroke="#A9B1BD" stroke-opacity="0.38"/><rect x="66" y="244" width="72.8" height="4" fill="#A9B1BD" fill-opacity="0.42"/><rect x="156.8" y="166" width="88.8" height="96" fill="#1E222A" stroke="#A9B1BD" stroke-opacity="0.38"/><rect x="164.8" y="244" width="72.8" height="4" fill="#A9B1BD" fill-opacity="0.42"/><rect x="255.6" y="166" width="88.8" height="96" fill="#1E222A" stroke="#A9B1BD" stroke-opacity="0.38"/><rect x="263.6" y="244" width="72.8" height="4" fill="#FF5B1F" fill-opacity="1"/><rect x="354.4" y="166" width="88.8" height="96" fill="#1E222A" stroke="#A9B1BD" stroke-opacity="0.38"/><rect x="362.4" y="244" width="72.8" height="4" fill="#A9B1BD" fill-opacity="0.42"/><rect x="453.2" y="166" width="88.8" height="96" fill="#1E222A" stroke="#A9B1BD" stroke-opacity="0.38"/><rect x="461.2" y="244" width="72.8" height="4" fill="#A9B1BD" fill-opacity="0.42"/><circle cx="300" cy="220" r="96" stroke="#FF5B1F" stroke-opacity="0.34" fill="none"/>
+  <path d="M18 32V18H32M568 18H582V32M582 408V422H568M32 422H18V408" fill="none" stroke="#A9B1BD" stroke-opacity="0.6" stroke-width="1.5"/>
+  <text x="28" y="42" fill="#E8EEF7" font-family="monospace" font-size="13" letter-spacing="2">FUEL BAR // SHAKES</text>
+</svg>
