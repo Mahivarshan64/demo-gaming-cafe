@@ -16,6 +16,7 @@ import { CONFIG } from './config.js';
 import { applyThemeTokens, injectLocalBusinessSchema } from './seo.js';
 import { createRouter } from './router.js';
 import { initSound } from './fx/sound.js';
+import { createControllerEngine } from './fx/controller.js';
 
 import { renderHome } from './pages/home.js';
 import { renderRates } from './pages/rates.js';
@@ -147,6 +148,7 @@ function boot() {
   initBootScreen();
 
   const mountEl = document.getElementById('main-content');
+  const controller = createControllerEngine();
 
   createRouter({
     mountEl,
@@ -158,6 +160,7 @@ function boot() {
       '/book': renderBook
     },
     onRouteChange(path) {
+      controller.onRouteChange(path);
       window.dispatchEvent(new CustomEvent('noclip:route', { detail: { path } }));
     }
   });
