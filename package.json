@@ -1,0 +1,22 @@
+{
+  "name": "noclip-esports-lounge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NOCLIP Esports Lounge — Interactive 3D HUD demo built by IONROOK",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/geist": "^5.2.5",
+    "@fontsource/geist-mono": "^5.2.5",
+    "@fontsource/unbounded": "^5.2.5",
+    "gsap": "^3.12.7",
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}
