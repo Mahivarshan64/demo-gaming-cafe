@@ -326,10 +326,11 @@ export const CONFIG = {
 
   // Callouts attached to exploded 3D controller layers on /setup
   explodedCallouts: [
-    { part: 'shell', stat: '24 PCs', detail: 'RTX-class · 240Hz IPS' },
-    { part: 'sticks', stat: '6 Racing Rigs', detail: 'Direct-drive linked grid' },
-    { part: 'buttons', stat: '8 Console Bays', detail: '65-inch 4K · 4 players' },
-    { part: 'core', stat: '2 VR Pods', detail: 'Room-scale + Stream booth' }
+    { part: 'shell', stat: '24 PCs', detail: 'RTX-class battle stations' },
+    { part: 'touchpad', stat: '240Hz', detail: 'Low-latency IPS panels' },
+    { part: 'buttons', stat: '8 console bays', detail: '65-inch 4K lounge seating' },
+    { part: 'core', stat: '2 VR pods', detail: 'Room-scale wireless tracking' },
+    { part: 'sticks', stat: '6-seat sim rig', detail: 'Direct-drive linked grid' }
   ],
 
   // 15 Floating HUD images (mix of lounge shots and original sci-fi game worlds)

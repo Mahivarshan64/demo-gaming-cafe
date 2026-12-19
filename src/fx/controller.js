@@ -8,36 +8,46 @@ import { prefersReducedMotion } from './transitions.js';
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Original 3D NOCLIP Controller Engine (three.js + GSAP ScrollTrigger).
- * - Original low-poly architectural controller geometry (Carbon + Chrome + Signal orange)
- * - Idle float, cursor tracking (laptop), DeviceOrientation tilt (mobile + iOS prompt)
- * - Interactive raycasted analog stick dragging that nudges the whole scene
- * - Scroll-triggered face button presses (triangle/square/circle/cross) with sound blip
- * - Exploded layer separation + 2D callout anchor projection for /setup
- * - Frame-time auto-degradation (>14ms avg) and prefers-reduced-motion SVG fallback
+ * Rebuilt Sculpted 3D NOCLIP Controller Engine (three.js + GSAP ScrollTrigger).
+ * - Smooth modern dual-grip sculpted body with beveled contours & rounded palm grips
+ * - Recessed concave elastomer thumbsticks (LatheGeometry) with thin Chrome collar rings
+ * - Compact recessed D-pad dish with four beveled directional wedges
+ * - Four dome-beveled face buttons with procedural engraved vector glyphs (triangle, square, circle, cross)
+ * - Recessed center touchpad strip + tiny Signal orange status LED pip
+ * - Curved shoulder bumpers (L1/R1) & angled rear triggers (L2/R2)
+ * - Frustum-calculated framing: never cropped on any viewport (390, 768, 1440, 1920),
+ *   docks at ~33% width opposite text rails in scrolled sections, never sits behind text
+ * - 5-axis Exploded View on /setup with SVG leader lines & anchor dots
  */
 export function createControllerEngine() {
   const stageEl = document.getElementById('controller-stage');
   const canvasEl = document.getElementById('controller-canvas');
   const stickHint = document.getElementById('stick-hint');
+  const explodedLeadersEl = document.getElementById('exploded-leaders');
   const explodedLabelsEl = document.getElementById('exploded-labels');
 
-  let mode = 'webgl'; // 'webgl' | 'fallback'
+  // Exact outer dimensions of the sculpted controller in world units
+  const MODEL_W = 3.92;
+  const MODEL_H = 2.62;
+
   let activeButton = 'none';
+  let activeSection = 'home';
   let currentRoute = '/';
   let explodeTarget = 0;
   let explodeCurrent = 0;
   let isPaused = false;
+  let isStageHidden = false;
   let rafId = 0;
   let scrollTriggers = [];
-  let qualityLevel = 2; // 2 = full, 1 = reduced DPR/lights, 0 = fallback
+  let qualityLevel = 2;
+  const reduced = prefersReducedMotion();
 
-  // Scene state
   let renderer = null;
   let scene = null;
   let camera = null;
   let rootGroup = null;
   let shellGroup = null;
+  let touchpadGroup = null;
   let coreGroup = null;
   let sticksGroup = null;
   let buttonsGroup = null;
@@ -52,403 +62,646 @@ export function createControllerEngine() {
     rightHit: null
   };
 
-  // Interactive springs
+  // Interactive spring states
   const pointer = { x: 0, y: 0 };
   const tilt = { x: 0, y: 0, active: false };
-  const targetRot = { x: 0.16, y: -0.28, z: 0 };
-  const currentRot = { x: 0.16, y: -0.28, z: 0 };
-  const targetPos = { x: 1.05, y: 0.05, z: 0 };
-  const currentPos = { x: 1.05, y: 0.05, z: 0 };
+  const targetRot = { x: 0.14, y: -0.24, z: 0 };
+  const currentRot = { x: 0.14, y: -0.24, z: 0 };
+  const targetPos = { x: 0, y: 0, z: 0 };
+  const currentPos = { x: 0, y: 0, z: 0 };
   const targetScale = { v: 1 };
   const currentScale = { v: 1 };
 
-  // Stick drag state
+  // Stick drag raycasting
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  let draggingStick = null; // 'left' | 'right' | null
+  let draggingStick = null;
   let dragOrigin = { x: 0, y: 0 };
   const stickTarget = { leftX: 0, leftY: 0, rightX: 0, rightY: 0 };
   const stickCurrent = { leftX: 0, leftY: 0, rightX: 0, rightY: 0 };
   const sceneNudge = { x: 0, y: 0 };
 
-  // Frame-time performance watchdog
   let lastFrameTs = 0;
   let frameSamples = [];
   let highFrameStrikes = 0;
 
-  function useFallback(reason) {
-    // Never show a flat outline fallback controller; simply lower DPR or render static 3D frame.
-    if (renderer) {
-      renderer.setPixelRatio(1);
-      if (scene && camera) renderer.render(scene, camera);
-    }
-    if (reason) {
-      stageEl?.setAttribute('data-render-mode', `lite-${reason}`);
-    }
+  /**
+   * Computes exact visible frustum dimensions at z = 0 so the controller
+   * is mathematically guaranteed to fit completely inside the viewport.
+   */
+  function getFrustumSize() {
+    if (!camera) return { visW: 8, visH: 5 };
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const visH = 2 * Math.tan(vFov / 2) * camera.position.z;
+    const visW = visH * camera.aspect;
+    return { visW, visH };
   }
 
-  function updateFallbackRender() {}
-
+  /**
+   * Procedural studio softbox reflection environment for crisp sculpted Carbon & Chrome.
+   */
   function createStudioEnvironment(glRenderer) {
     const pmrem = new THREE.PMREMGenerator(glRenderer);
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(CONFIG.theme.graphite);
+    envScene.background = new THREE.Color('#181B22');
 
-    const panelGeo = new THREE.PlaneGeometry(8, 5);
-    const topPanel = new THREE.Mesh(
-      panelGeo,
-      new THREE.MeshBasicMaterial({ color: 0xe8eef7 })
+    // Overhead cool-ice main softbox
+    const topBox = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 6),
+      new THREE.MeshBasicMaterial({ color: 0xf0f5fc })
     );
-    topPanel.position.set(0, 5.5, 2);
-    topPanel.rotation.x = Math.PI / 2;
-    envScene.add(topPanel);
+    topBox.position.set(0, 6.2, 2.4);
+    topBox.rotation.x = Math.PI / 2;
+    envScene.add(topBox);
 
-    const leftPanel = new THREE.Mesh(
-      panelGeo,
-      new THREE.MeshBasicMaterial({ color: 0x8d97a6 })
+    // Rear-left architectural rim strip (separates Carbon body from Graphite bg)
+    const rimBox = new THREE.Mesh(
+      new THREE.PlaneGeometry(7, 4),
+      new THREE.MeshBasicMaterial({ color: 0xd0d9e6 })
     );
-    leftPanel.position.set(-6, 1, 1);
-    leftPanel.rotation.y = Math.PI / 2;
-    envScene.add(leftPanel);
+    rimBox.position.set(-6.5, 2.8, -2.0);
+    rimBox.lookAt(0, 0, 0);
+    envScene.add(rimBox);
 
-    const accentStrip = new THREE.Mesh(
-      new THREE.PlaneGeometry(6, 0.8),
+    // Right neutral fill strip
+    const rightBox = new THREE.Mesh(
+      new THREE.PlaneGeometry(5, 5),
+      new THREE.MeshBasicMaterial({ color: 0x9aa4b4 })
+    );
+    rightBox.position.set(6.8, 0.5, 2.5);
+    rightBox.lookAt(0, 0, 0);
+    envScene.add(rightBox);
+
+    // Subtle low warm-orange bounce
+    const accentBounce = new THREE.Mesh(
+      new THREE.PlaneGeometry(4, 0.6),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(CONFIG.theme.accent) })
     );
-    accentStrip.position.set(4.5, -2.2, 2.5);
-    accentStrip.lookAt(0, 0, 0);
-    envScene.add(accentStrip);
+    accentBounce.position.set(3.2, -3.5, 2.0);
+    accentBounce.lookAt(0, 0, 0);
+    envScene.add(accentBounce);
 
     const rt = pmrem.fromScene(envScene, 0.04);
     pmrem.dispose();
     return rt.texture;
   }
 
+  /**
+   * Generates crisp procedural textures (albedo + emissive mask) for engraved
+   * geometric face button glyphs (triangle, square, circle, cross).
+   */
+  function createButtonGlyphTextures(glyphType) {
+    const size = 256;
+    const baseCanvas = document.createElement('canvas');
+    baseCanvas.width = size;
+    baseCanvas.height = size;
+    const ctx = baseCanvas.getContext('2d');
+
+    const emisCanvas = document.createElement('canvas');
+    emisCanvas.width = size;
+    emisCanvas.height = size;
+    const ectx = emisCanvas.getContext('2d');
+
+    // Matte dark carbon button face
+    ctx.fillStyle = '#252A34';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle machined radial shading
+    const grad = ctx.createRadialGradient(size * 0.45, size * 0.42, 10, size * 0.5, size * 0.5, size * 0.5);
+    grad.addColorStop(0, 'rgba(232, 238, 247, 0.08)');
+    grad.addColorStop(1, 'rgba(15, 17, 22, 0.25)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    ectx.fillStyle = '#000000';
+    ectx.fillRect(0, 0, size, size);
+
+    const drawGlyph = (c, strokeStyle, lineW) => {
+      c.save();
+      c.translate(size / 2, size / 2);
+      c.strokeStyle = strokeStyle;
+      c.lineWidth = lineW;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+
+      if (glyphType === 'triangle') {
+        const r = 56;
+        c.beginPath();
+        c.moveTo(0, -r * 0.92);
+        c.lineTo(r * 0.88, r * 0.68);
+        c.lineTo(-r * 0.88, r * 0.68);
+        c.closePath();
+        c.stroke();
+      } else if (glyphType === 'square') {
+        const s = 46;
+        c.strokeRect(-s, -s, s * 2, s * 2);
+      } else if (glyphType === 'circle') {
+        c.beginPath();
+        c.arc(0, 0, 50, 0, Math.PI * 2);
+        c.stroke();
+      } else {
+        // Cross
+        const s = 46;
+        c.beginPath();
+        c.moveTo(-s, -s);
+        c.lineTo(s, s);
+        c.moveTo(s, -s);
+        c.lineTo(-s, s);
+        c.stroke();
+      }
+      c.restore();
+    };
+
+    // Engraved dark groove + crisp ice-chrome inlay on base texture
+    drawGlyph(ctx, 'rgba(12, 14, 18, 0.9)', 20);
+    drawGlyph(ctx, '#D4DCE8', 11);
+
+    // Emissive mask (lights up cleanly in Signal orange when button is pressed)
+    drawGlyph(ectx, '#FFFFFF', 14);
+    // Subtle outer rim glow ring on emissive mask
+    ectx.beginPath();
+    ectx.arc(size / 2, size / 2, size * 0.45, 0, Math.PI * 2);
+    ectx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ectx.lineWidth = 8;
+    ectx.stroke();
+
+    const map = new THREE.CanvasTexture(baseCanvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+
+    const emissiveMap = new THREE.CanvasTexture(emisCanvas);
+    emissiveMap.anisotropy = 4;
+
+    return { map, emissiveMap };
+  }
+
   function buildControllerGeometry() {
     rootGroup = new THREE.Group();
     shellGroup = new THREE.Group();
+    touchpadGroup = new THREE.Group();
     coreGroup = new THREE.Group();
     sticksGroup = new THREE.Group();
     buttonsGroup = new THREE.Group();
 
     const accentColor = new THREE.Color(CONFIG.theme.accent);
-    const carbonMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(CONFIG.theme.carbon),
-      roughness: 0.44,
-      metalness: 0.34
+
+    // Tuned studio materials (matte Carbon reads distinctly against Graphite #15171C)
+    const carbonBodyMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#2B303B'),
+      roughness: 0.48,
+      metalness: 0.24
     });
-    const darkCarbonMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#191C22'),
-      roughness: 0.56,
-      metalness: 0.28
+
+    const carbonDarkMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#1B1F27'),
+      roughness: 0.62,
+      metalness: 0.18
     });
+
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#181B22'),
+      roughness: 0.84,
+      metalness: 0.05
+    });
+
     const chromeMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(CONFIG.theme.chrome),
-      roughness: 0.22,
-      metalness: 0.86
+      color: new THREE.Color('#BCC5D2'),
+      roughness: 0.2,
+      metalness: 0.9
     });
+
+    const satinMetalMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#343B48'),
+      roughness: 0.34,
+      metalness: 0.62
+    });
+
     const accentEmissiveMat = new THREE.MeshStandardMaterial({
       color: accentColor,
       emissive: accentColor,
-      emissiveIntensity: 1.5,
-      roughness: 0.25,
-      metalness: 0.2
+      emissiveIntensity: 1.8,
+      roughness: 0.2,
+      metalness: 0.1
     });
 
     // -----------------------------------------------------------------------
-    // 1. SHELL GROUP (Original chamfered futuristic dual-wing hull + triggers)
+    // 1. SHELL GROUP (Smooth sculpted ergonomic modern controller silhouette)
     // -----------------------------------------------------------------------
-    const bodyShape = new THREE.Shape();
-    bodyShape.moveTo(-1.38, 0.72);
-    bodyShape.lineTo(1.38, 0.72);
-    bodyShape.quadraticCurveTo(1.88, 0.66, 2.02, 0.14);
-    bodyShape.lineTo(2.18, -0.78);
-    bodyShape.quadraticCurveTo(2.14, -1.24, 1.64, -1.22);
-    bodyShape.lineTo(1.12, -0.84);
-    bodyShape.quadraticCurveTo(0.84, -0.58, 0.52, -0.58);
-    bodyShape.lineTo(-0.52, -0.58);
-    bodyShape.quadraticCurveTo(-0.84, -0.58, -1.12, -0.84);
-    bodyShape.lineTo(-1.64, -1.22);
-    bodyShape.quadraticCurveTo(-2.14, -1.24, -2.18, -0.78);
-    bodyShape.lineTo(-2.02, 0.14);
-    bodyShape.quadraticCurveTo(-1.88, 0.66, -1.38, 0.72);
+    const s = new THREE.Shape();
+    s.moveTo(-0.88, 0.72);
+    // Gentle arched top bridge
+    s.bezierCurveTo(-0.35, 0.78, 0.35, 0.78, 0.88, 0.72);
+    // Right upper shoulder sweeping into right palm grip
+    s.bezierCurveTo(1.36, 0.68, 1.62, 0.46, 1.72, 0.04);
+    s.bezierCurveTo(1.84, -0.46, 1.86, -0.92, 1.62, -1.14);
+    // Smooth rounded bottom of right grip
+    s.bezierCurveTo(1.42, -1.3, 1.16, -1.24, 1.0, -0.98);
+    // Inner curve of right grip up to center underside arch
+    s.bezierCurveTo(0.84, -0.72, 0.68, -0.5, 0.36, -0.48);
+    s.bezierCurveTo(0.12, -0.46, -0.12, -0.46, -0.36, -0.48);
+    // Inner curve of left grip
+    s.bezierCurveTo(-0.68, -0.5, -0.84, -0.72, -1.0, -0.98);
+    // Smooth rounded bottom of left grip
+    s.bezierCurveTo(-1.16, -1.24, -1.42, -1.3, -1.62, -1.14);
+    // Left outer grip curving smoothly up to left shoulder
+    s.bezierCurveTo(-1.86, -0.92, -1.84, -0.46, -1.72, 0.04);
+    s.bezierCurveTo(-1.62, 0.46, -1.36, 0.68, -0.88, 0.72);
 
-    const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
-      depth: 0.42,
+    const bodyGeo = new THREE.ExtrudeGeometry(s, {
+      depth: 0.3,
       bevelEnabled: true,
-      bevelSegments: 3,
+      bevelSegments: 8,
+      curveSegments: 28,
       steps: 1,
-      bevelSize: 0.11,
-      bevelThickness: 0.11
+      bevelSize: 0.14,
+      bevelThickness: 0.15
     });
     bodyGeo.center();
 
-    const mainHull = new THREE.Mesh(bodyGeo, carbonMat);
-    shellGroup.add(mainHull);
+    const mainBody = new THREE.Mesh(bodyGeo, carbonBodyMat);
+    shellGroup.add(mainBody);
 
-    // Center recessed faceplate
-    const plateGeo = new THREE.BoxGeometry(2.22, 0.86, 0.12);
-    const centerPlate = new THREE.Mesh(plateGeo, darkCarbonMat);
-    centerPlate.position.set(0, 0.12, 0.29);
-    shellGroup.add(centerPlate);
+    // Sculpted rear tapered palm grip contours (gives authentic 3D ergonomic thickness)
+    const gripLobeGeo = new THREE.CapsuleGeometry(0.28, 0.68, 10, 18);
+    const leftGripRear = new THREE.Mesh(gripLobeGeo, carbonDarkMat);
+    leftGripRear.position.set(-1.32, -0.52, -0.12);
+    leftGripRear.rotation.z = -0.26;
+    leftGripRear.rotation.x = 0.14;
+    shellGroup.add(leftGripRear);
 
-    // Thin Chrome HUD rail across top bridge
-    const chromeRail = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.045, 0.06), chromeMat);
-    chromeRail.position.set(0, 0.57, 0.34);
-    shellGroup.add(chromeRail);
+    const rightGripRear = new THREE.Mesh(gripLobeGeo, carbonDarkMat);
+    rightGripRear.position.set(1.32, -0.52, -0.12);
+    rightGripRear.rotation.z = 0.26;
+    rightGripRear.rotation.x = 0.14;
+    shellGroup.add(rightGripRear);
 
-    // Signal orange status LED slit on upper bridge
-    const statusBar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.055, 0.07), accentEmissiveMat);
-    statusBar.position.set(0, 0.44, 0.34);
-    shellGroup.add(statusBar);
+    // Precision lower dark-carbon bridge trim
+    const lowerBridge = new THREE.Mesh(
+      new THREE.BoxGeometry(1.18, 0.38, 0.08),
+      carbonDarkMat
+    );
+    lowerBridge.position.set(0, -0.24, 0.26);
+    shellGroup.add(lowerBridge);
 
-    // Machined Chrome grip inlays (left & right wings)
-    const gripInlayGeo = new THREE.BoxGeometry(0.08, 0.76, 0.16);
-    const leftInlay = new THREE.Mesh(gripInlayGeo, chromeMat);
-    leftInlay.position.set(-1.72, -0.56, 0.14);
-    leftInlay.rotation.z = -0.22;
-    shellGroup.add(leftInlay);
+    // Fine brushed Chrome parting-line trim along left & right grip edges
+    const trimPointsL = [
+      new THREE.Vector3(-1.42, 0.48, 0.22),
+      new THREE.Vector3(-1.66, 0.02, 0.18),
+      new THREE.Vector3(-1.68, -0.68, 0.12),
+      new THREE.Vector3(-1.46, -1.06, 0.06)
+    ];
+    const trimCurveL = new THREE.CatmullRomCurve3(trimPointsL);
+    const trimL = new THREE.Mesh(new THREE.TubeGeometry(trimCurveL, 20, 0.013, 8, false), chromeMat);
+    shellGroup.add(trimL);
 
-    const rightInlay = new THREE.Mesh(gripInlayGeo, chromeMat);
-    rightInlay.position.set(1.72, -0.56, 0.14);
-    rightInlay.rotation.z = 0.22;
-    shellGroup.add(rightInlay);
+    const trimPointsR = trimPointsL.map((v) => new THREE.Vector3(-v.x, v.y, v.z));
+    const trimCurveR = new THREE.CatmullRomCurve3(trimPointsR);
+    const trimR = new THREE.Mesh(new THREE.TubeGeometry(trimCurveR, 20, 0.013, 8, false), chromeMat);
+    shellGroup.add(trimR);
 
-    // L1 / R1 Shoulder bumpers + L2 / R2 angled triggers
-    const bumperGeo = new THREE.BoxGeometry(0.76, 0.14, 0.28);
-    const leftBumper = new THREE.Mesh(bumperGeo, chromeMat);
-    leftBumper.position.set(-1.2, 0.86, 0.04);
-    leftBumper.rotation.z = 0.09;
-    shellGroup.add(leftBumper);
+    // Curved Shoulder Bumpers (L1 / R1) & Angled Rear Triggers (L2 / R2)
+    function buildShoulderSet(side) {
+      const bumperCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.78, 0.85, 0.06),
+        new THREE.Vector3(side * 1.12, 0.82, 0.05),
+        new THREE.Vector3(side * 1.4, 0.67, 0.02)
+      ]);
+      const bumper = new THREE.Mesh(
+        new THREE.TubeGeometry(bumperCurve, 16, 0.075, 10, false),
+        satinMetalMat
+      );
+      bumper.scale.set(1, 0.72, 1.4);
+      shellGroup.add(bumper);
 
-    const rightBumper = new THREE.Mesh(bumperGeo, chromeMat);
-    rightBumper.position.set(1.2, 0.86, 0.04);
-    rightBumper.rotation.z = -0.09;
-    shellGroup.add(rightBumper);
+      // Curved rear trigger tucked behind bumper
+      const triggerShape = new THREE.Shape();
+      triggerShape.moveTo(-0.24, 0);
+      triggerShape.quadraticCurveTo(0, 0.12, 0.24, 0);
+      triggerShape.lineTo(0.2, -0.22);
+      triggerShape.quadraticCurveTo(0, -0.16, -0.2, -0.22);
+      triggerShape.closePath();
 
-    const triggerGeo = new THREE.BoxGeometry(0.62, 0.28, 0.22);
-    const leftTrigger = new THREE.Mesh(triggerGeo, darkCarbonMat);
-    leftTrigger.position.set(-1.18, 0.94, -0.2);
-    leftTrigger.rotation.x = -0.35;
-    leftTrigger.rotation.z = 0.08;
-    shellGroup.add(leftTrigger);
+      const triggerGeo = new THREE.ExtrudeGeometry(triggerShape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        bevelSize: 0.03,
+        bevelThickness: 0.03
+      });
+      triggerGeo.center();
 
-    const rightTrigger = new THREE.Mesh(triggerGeo, darkCarbonMat);
-    rightTrigger.position.set(1.18, 0.94, -0.2);
-    rightTrigger.rotation.x = -0.35;
-    rightTrigger.rotation.z = -0.08;
-    shellGroup.add(rightTrigger);
+      const trigger = new THREE.Mesh(triggerGeo, carbonDarkMat);
+      trigger.position.set(side * 1.1, 0.84, -0.2);
+      trigger.rotation.x = -0.45;
+      trigger.rotation.z = -side * 0.2;
+      shellGroup.add(trigger);
+    }
+
+    buildShoulderSet(-1);
+    buildShoulderSet(1);
 
     // -----------------------------------------------------------------------
-    // 2. CORE GROUP (Internal illuminated arena engine — exposed on /setup)
+    // 2. TOUCHPAD GROUP (Flush center touchpad strip + tiny Signal orange pip)
     // -----------------------------------------------------------------------
-    const coreFrame = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.48, 0.48, 0.18, 8),
+    const padShape = new THREE.Shape();
+    const pw = 0.48;
+    const ph = 0.22;
+    const pr = 0.05;
+    padShape.moveTo(-pw + pr, ph);
+    padShape.lineTo(pw - pr, ph);
+    padShape.quadraticCurveTo(pw, ph, pw, ph - pr);
+    padShape.lineTo(pw, -ph + pr);
+    padShape.quadraticCurveTo(pw, -ph, pw - pr, -ph);
+    padShape.lineTo(-pw + pr, -ph);
+    padShape.quadraticCurveTo(-pw, -ph, -pw, -ph + pr);
+    padShape.lineTo(-pw, ph - pr);
+    padShape.quadraticCurveTo(-pw, ph, -pw + pr, ph);
+
+    const padGeo = new THREE.ExtrudeGeometry(padShape, {
+      depth: 0.04,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      bevelSize: 0.015,
+      bevelThickness: 0.015
+    });
+    padGeo.center();
+
+    const touchpadMesh = new THREE.Mesh(padGeo, carbonDarkMat);
+    touchpadMesh.position.set(0, 0.42, 0.31);
+    touchpadGroup.add(touchpadMesh);
+
+    // Hairline Chrome bezel beneath touchpad
+    const padBezel = new THREE.Mesh(
+      new THREE.BoxGeometry(1.01, 0.48, 0.02),
       chromeMat
     );
-    coreFrame.rotation.x = Math.PI / 2;
-    coreGroup.add(coreFrame);
+    padBezel.position.set(0, 0.42, 0.285);
+    touchpadGroup.add(padBezel);
+
+    // Tiny precision Signal orange status LED pip (refined, never chunky)
+    const statusLed = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.014, 0.14, 6, 12),
+      accentEmissiveMat
+    );
+    statusLed.rotation.z = Math.PI / 2;
+    statusLed.position.set(0, 0.65, 0.315);
+    touchpadGroup.add(statusLed);
+
+    // Subtle micro option pills flanking touchpad
+    const optPillGeo = new THREE.CapsuleGeometry(0.02, 0.06, 4, 10);
+    const leftOpt = new THREE.Mesh(optPillGeo, satinMetalMat);
+    leftOpt.position.set(-0.62, 0.5, 0.31);
+    leftOpt.rotation.z = 0.18;
+    const rightOpt = new THREE.Mesh(optPillGeo, satinMetalMat);
+    rightOpt.position.set(0.62, 0.5, 0.31);
+    rightOpt.rotation.z = -0.18;
+    touchpadGroup.add(leftOpt, rightOpt);
+
+    // -----------------------------------------------------------------------
+    // 3. CORE GROUP (Internal illuminated arena engine — revealed on /setup)
+    // -----------------------------------------------------------------------
+    const coreRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.03, 12, 32),
+      chromeMat
+    );
+    coreGroup.add(coreRing);
 
     const corePrism = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.3, 0),
+      new THREE.OctahedronGeometry(0.22, 0),
       accentEmissiveMat
     );
     coreGroup.add(corePrism);
 
-    const circuitBarGeo = new THREE.BoxGeometry(1.75, 0.06, 0.06);
-    const circuitBar = new THREE.Mesh(circuitBarGeo, chromeMat);
-    coreGroup.add(circuitBar);
+    const pcbPlate = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.55, 0.04),
+      satinMetalMat
+    );
+    pcbPlate.position.z = -0.05;
+    coreGroup.add(pcbPlate);
 
-    const circuitCross = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.84, 0.06), chromeMat);
-    coreGroup.add(circuitCross);
-
-    coreGroup.position.set(0, 0.04, 0.02);
+    coreGroup.position.set(0, 0.05, 0.0);
 
     // -----------------------------------------------------------------------
-    // 3. STICKS GROUP (Interactive raycastable dual analog sticks)
+    // 4. STICKS GROUP (Recessed concave rubber thumbsticks + thin Chrome ring)
     // -----------------------------------------------------------------------
-    function buildStick(xPos, yPos) {
+    // Lathed smooth concave thumbstick top profile
+    const capProfile = [
+      new THREE.Vector2(0.0, 0.055),    // Concave dish center (dipped in)
+      new THREE.Vector2(0.065, 0.06),
+      new THREE.Vector2(0.125, 0.076),
+      new THREE.Vector2(0.165, 0.088),  // Raised ergonomic outer lip
+      new THREE.Vector2(0.185, 0.072),
+      new THREE.Vector2(0.188, 0.042),
+      new THREE.Vector2(0.155, 0.022),
+      new THREE.Vector2(0.055, 0.018)
+    ];
+    const concaveCapGeo = new THREE.LatheGeometry(capProfile, 28);
+    concaveCapGeo.rotateX(Math.PI / 2);
+
+    function buildThumbstick(xPos, yPos) {
       const mount = new THREE.Group();
-      mount.position.set(xPos, yPos, 0.34);
+      mount.position.set(xPos, yPos, 0.28);
 
-      const bezel = new THREE.Mesh(
-        new THREE.TorusGeometry(0.28, 0.032, 10, 24),
-        chromeMat
-      );
-      mount.add(bezel);
-
+      // Deep dark recessed gimbal well
       const well = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.26, 0.24, 0.08, 18),
-        darkCarbonMat
+        new THREE.CylinderGeometry(0.225, 0.21, 0.09, 28),
+        rubberMat
       );
       well.rotation.x = Math.PI / 2;
-      well.position.z = -0.03;
+      well.position.z = -0.02;
       mount.add(well);
 
-      const pivot = new THREE.Group();
-      pivot.position.z = 0.02;
-
-      const shaft = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.075, 0.095, 0.24, 14),
+      // Thin precision Chrome collar ring flush with the housing
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.23, 0.012, 10, 36),
         chromeMat
       );
-      shaft.rotation.x = Math.PI / 2;
-      shaft.position.z = 0.1;
-      pivot.add(shaft);
+      collar.position.z = 0.025;
+      mount.add(collar);
 
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.21, 0.18, 0.08, 20),
-        carbonMat
+      // Smooth pivot assembly
+      const pivot = new THREE.Group();
+      pivot.position.z = 0.01;
+
+      // Short dark satin stem tucked neatly in the recess
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.068, 0.14, 16),
+        satinMetalMat
       );
-      cap.rotation.x = Math.PI / 2;
-      cap.position.z = 0.22;
+      stem.rotation.x = Math.PI / 2;
+      stem.position.z = 0.065;
+      pivot.add(stem);
+
+      // Concave matte rubber thumbstick cap
+      const cap = new THREE.Mesh(concaveCapGeo, rubberMat);
+      cap.position.z = 0.115;
       pivot.add(cap);
 
-      const capRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.18, 0.018, 8, 20),
-        chromeMat
+      // Ultra-subtle dark chrome lip highlight under cap
+      const innerRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.158, 0.008, 8, 28),
+        satinMetalMat
       );
-      capRing.position.z = 0.26;
-      pivot.add(capRing);
+      innerRim.position.z = 0.195;
+      pivot.add(innerRim);
 
       mount.add(pivot);
 
-      // Invisible generous raycast target for effortless mouse & touch drag
+      // Generous invisible raycast hit sphere for smooth dragging
       const hitMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.38, 10, 10),
+        new THREE.SphereGeometry(0.32, 10, 10),
         new THREE.MeshBasicMaterial({ visible: false })
       );
-      hitMesh.position.z = 0.22;
+      hitMesh.position.z = 0.16;
       mount.add(hitMesh);
 
       sticksGroup.add(mount);
       return { pivot, hitMesh };
     }
 
-    const leftStick = buildStick(-0.62, -0.32);
-    const rightStick = buildStick(0.62, -0.32);
+    const leftStick = buildThumbstick(-0.56, -0.22);
+    const rightStick = buildThumbstick(0.56, -0.22);
     stickParts.leftPivot = leftStick.pivot;
     stickParts.leftHit = leftStick.hitMesh;
     stickParts.rightPivot = rightStick.pivot;
     stickParts.rightHit = rightStick.hitMesh;
 
     // -----------------------------------------------------------------------
-    // 4. BUTTONS GROUP (Milled D-pad + 4 Geometric Face Buttons)
+    // 5. BUTTONS GROUP (Compact inset D-pad + 4 Engraved Face Buttons)
     // -----------------------------------------------------------------------
+    // Small inset D-pad (recessed dark well + 4 sleek directional tabs)
     const dpadGroup = new THREE.Group();
-    dpadGroup.position.set(-1.32, 0.16, 0.35);
+    dpadGroup.position.set(-1.14, 0.22, 0.295);
 
     const dpadWell = new THREE.Mesh(
-      new THREE.TorusGeometry(0.34, 0.024, 8, 24),
-      chromeMat
+      new THREE.CylinderGeometry(0.24, 0.23, 0.05, 28),
+      carbonDarkMat
     );
+    dpadWell.rotation.x = Math.PI / 2;
+    dpadWell.position.z = -0.01;
     dpadGroup.add(dpadWell);
 
-    const dpadH = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.17, 0.1), chromeMat);
-    dpadH.position.z = 0.04;
-    const dpadV = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.54, 0.1), chromeMat);
-    dpadV.position.z = 0.04;
-    dpadGroup.add(dpadH, dpadV);
+    const dpadRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24, 0.009, 8, 32),
+      satinMetalMat
+    );
+    dpadRim.position.z = 0.015;
+    dpadGroup.add(dpadRim);
+
+    const tabShape = new THREE.Shape();
+    tabShape.moveTo(-0.048, 0.0);
+    tabShape.lineTo(0.048, 0.0);
+    tabShape.lineTo(0.054, 0.125);
+    tabShape.quadraticCurveTo(0, 0.145, -0.054, 0.125);
+    tabShape.closePath();
+
+    const tabGeo = new THREE.ExtrudeGeometry(tabShape, {
+      depth: 0.042,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      bevelSize: 0.01,
+      bevelThickness: 0.01
+    });
+    tabGeo.center();
+
+    const dpadDirs = [
+      { x: 0, y: 0.115, rz: 0, rx: -0.12, ry: 0 },
+      { x: 0, y: -0.115, rz: Math.PI, rx: 0.12, ry: 0 },
+      { x: -0.115, y: 0, rz: Math.PI / 2, rx: 0, ry: -0.12 },
+      { x: 0.115, y: 0, rz: -Math.PI / 2, rx: 0, ry: 0.12 }
+    ];
+    dpadDirs.forEach((d) => {
+      const tab = new THREE.Mesh(tabGeo, satinMetalMat);
+      tab.position.set(d.x, d.y, 0.032);
+      tab.rotation.set(d.rx, d.ry, d.rz);
+      dpadGroup.add(tab);
+    });
+
+    const dpadCenter = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16),
+      carbonDarkMat
+    );
+    dpadCenter.rotation.x = Math.PI / 2;
+    dpadCenter.position.z = 0.025;
+    dpadGroup.add(dpadCenter);
+
     buttonsGroup.add(dpadGroup);
 
-    // Face button cluster bezel
+    // Four Face Buttons with Engraved Vector Glyphs
     const faceCluster = new THREE.Group();
-    faceCluster.position.set(1.32, 0.16, 0.34);
+    faceCluster.position.set(1.14, 0.22, 0.295);
 
-    const clusterRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.46, 0.02, 8, 28),
-      chromeMat
+    const clusterRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.008, 8, 36),
+      satinMetalMat
     );
-    faceCluster.add(clusterRing);
+    clusterRim.position.z = 0.012;
+    faceCluster.add(clusterRim);
 
     function createFaceButton(id, x, y, radius, glyphType) {
       const btnGroup = new THREE.Group();
-      btnGroup.position.set(x, y, 0.05);
+      btnGroup.position.set(x, y, 0.022);
 
-      const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#272C36'),
+      // Recessed dark bezel collar
+      const bezel = new THREE.Mesh(
+        new THREE.TorusGeometry(radius + 0.014, 0.008, 8, 24),
+        chromeMat
+      );
+      bezel.position.z = -0.005;
+      btnGroup.add(bezel);
+
+      // Cylindrical button body + engraved top cap
+      const sideMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#222730'),
         emissive: accentColor,
-        emissiveIntensity: 0.0,
-        roughness: 0.32,
+        emissiveIntensity: 0,
+        roughness: 0.35,
         metalness: 0.45
       });
 
-      const capMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius * 1.08, 0.11, 20),
-        mat
-      );
-      capMesh.rotation.x = Math.PI / 2;
-      btnGroup.add(capMesh);
-
-      // Distinct geometric relief glyph on top of button
-      const glyphMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(CONFIG.theme.ice),
-        emissive: new THREE.Color(CONFIG.theme.ice),
-        emissiveIntensity: 0.15,
-        roughness: 0.3,
-        metalness: 0.4
+      const { map, emissiveMap } = createButtonGlyphTextures(glyphType);
+      const topMat = new THREE.MeshStandardMaterial({
+        map,
+        emissive: accentColor,
+        emissiveMap,
+        emissiveIntensity: 0.08,
+        roughness: 0.28,
+        metalness: 0.25
       });
 
-      let glyphMesh;
-      if (glyphType === 'triangle') {
-        glyphMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.08, 0.03, 3),
-          glyphMat
-        );
-        glyphMesh.rotation.x = Math.PI / 2;
-        glyphMesh.rotation.y = Math.PI;
-      } else if (glyphType === 'square') {
-        glyphMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.03), glyphMat);
-      } else if (glyphType === 'circle') {
-        glyphMesh = new THREE.Mesh(
-          new THREE.TorusGeometry(0.065, 0.018, 6, 16),
-          glyphMat
-        );
-      } else {
-        // Big Cross button
-        glyphMesh = new THREE.Group();
-        const barA = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.036, 0.032), glyphMat);
-        barA.rotation.z = Math.PI / 4;
-        const barB = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.036, 0.032), glyphMat);
-        barB.rotation.z = -Math.PI / 4;
-        glyphMesh.add(barA, barB);
-      }
+      const cylinder = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 1.04, 0.075, 24),
+        [sideMat, topMat, sideMat]
+      );
+      cylinder.rotation.x = Math.PI / 2;
+      cylinder.position.z = 0.025;
+      btnGroup.add(cylinder);
 
-      glyphMesh.position.z = 0.065;
-      btnGroup.add(glyphMesh);
       faceCluster.add(btnGroup);
 
       faceButtons[id] = {
         group: btnGroup,
-        material: mat,
-        glyphMaterial: glyphMat,
-        baseZ: 0.05,
+        sideMat,
+        topMat,
+        baseZ: 0.022,
         targetPress: 0,
         currentPress: 0
       };
     }
 
-    createFaceButton('triangle', 0, 0.28, 0.135, 'triangle');
-    createFaceButton('square', -0.28, 0, 0.135, 'square');
-    createFaceButton('circle', 0.28, 0, 0.135, 'circle');
-    createFaceButton('cross', 0, -0.29, 0.165, 'cross'); // Bigger cross button for Book
+    createFaceButton('triangle', 0, 0.215, 0.095, 'triangle');
+    createFaceButton('square', -0.215, 0, 0.095, 'square');
+    createFaceButton('circle', 0.215, 0, 0.095, 'circle');
+    createFaceButton('cross', 0, -0.22, 0.112, 'cross'); // Slightly larger primary Cross button
 
     buttonsGroup.add(faceCluster);
 
-    rootGroup.add(shellGroup, coreGroup, sticksGroup, buttonsGroup);
+    rootGroup.add(shellGroup, coreGroup, touchpadGroup, sticksGroup, buttonsGroup);
     scene.add(rootGroup);
   }
 
   function initWebGL() {
-    if (!canvasEl) {
-      useFallback('no-canvas');
-      return;
-    }
-
-    if (prefersReducedMotion()) {
-      useFallback('reduced-motion');
-      return;
-    }
+    if (!canvasEl) return;
 
     try {
       renderer = new THREE.WebGLRenderer({
@@ -458,118 +711,191 @@ export function createControllerEngine() {
         powerPreference: 'high-performance'
       });
     } catch {
-      useFallback('no-webgl');
+      if (stageEl) stageEl.hidden = true;
       return;
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.24;
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 40);
-    camera.position.set(0, 0.1, 7.6);
+    camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 40);
+    camera.position.set(0, 0.0, 8.4);
 
     scene.environment = createStudioEnvironment(renderer);
 
-    // Soft architectural studio lighting (Ice + Chrome + Signal orange only)
-    const hemi = new THREE.HemisphereLight(0xe8eef7, 0x15171c, 0.85);
+    // Soft studio lighting + crisp rim light so Carbon reads sharply against Graphite
+    const hemi = new THREE.HemisphereLight(0xeef3fa, 0x1a1e26, 0.95);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xf2f6fc, 2.1);
-    keyLight.position.set(4.5, 5.2, 6.0);
+    const keyLight = new THREE.DirectionalLight(0xf6f9fe, 2.0);
+    keyLight.position.set(4.2, 4.8, 6.2);
     scene.add(keyLight);
 
-    rimLight = new THREE.DirectionalLight(0xb8c4d8, 1.25);
-    rimLight.position.set(-5.0, -2.0, -4.0);
+    rimLight = new THREE.DirectionalLight(0xd8e2f0, 2.5);
+    rimLight.position.set(-4.8, 3.6, -4.5);
     scene.add(rimLight);
+
+    const underFill = new THREE.DirectionalLight(0x8893a6, 0.72);
+    underFill.position.set(0.5, -4.5, 3.0);
+    scene.add(underFill);
 
     accentPointLight = new THREE.PointLight(
       new THREE.Color(CONFIG.theme.accent),
-      0.8,
-      6.5
+      0.45,
+      5.5
     );
-    accentPointLight.position.set(1.4, 0.2, 1.6);
+    accentPointLight.position.set(1.2, 0.2, 1.4);
     scene.add(accentPointLight);
 
     buildControllerGeometry();
     bindInputs();
     updateLayoutPose(currentRoute, 'home');
-    startLoop();
+
+    // Sync initial transform immediately so first rendered frame has zero jump
+    currentPos.x = targetPos.x;
+    currentPos.y = targetPos.y;
+    currentRot.x = targetRot.x;
+    currentRot.y = targetRot.y;
+    currentScale.v = targetScale.v;
+
+    if (reduced) {
+      applyTransforms(0);
+      renderer.render(scene, camera);
+    } else {
+      startLoop();
+    }
+  }
+
+  function setStageDimmed(dimmed) {
+    isStageHidden = dimmed;
+    if (stageEl) {
+      stageEl.classList.toggle('is-dimmed', dimmed);
+    }
   }
 
   function updateLayoutPose(route, sectionKey = 'home') {
-    const w = window.innerWidth;
-    const isPhone = w < 640;
-    const isTablet = w >= 640 && w < 1024;
-    const isHome = route === '/';
-    const isSetup = route === '/setup';
+    activeSection = sectionKey;
+    const vw = window.innerWidth;
+    const isPhone = vw < 640;
+    const isTablet = vw >= 640 && vw < 1024;
+    const { visW, visH } = getFrustumSize();
 
-    if (isSetup && explodeTarget > 0.04) {
+    // Scale helper guaranteed to stay within target width % and height %
+    const fitScale = (maxWidthFrac, maxHeightFrac) => {
+      const sW = (visW * maxWidthFrac) / MODEL_W;
+      const sH = (visH * maxHeightFrac) / MODEL_H;
+      return Math.min(sW, sH);
+    };
+
+    // 1. Exploded view on /setup
+    if (route === '/setup' && explodeTarget > 0.03) {
+      setStageDimmed(false);
+      targetScale.v = fitScale(isPhone ? 0.72 : isTablet ? 0.56 : 0.44, isPhone ? 0.34 : 0.48);
       targetPos.x = 0;
-      targetPos.y = isPhone ? 0.35 : 0.05;
-      targetScale.v = isPhone ? 0.66 : isTablet ? 0.85 : 1.02;
-      targetRot.x = 0.28;
-      targetRot.y = -0.34;
+      targetPos.y = isPhone ? visH * 0.04 : -visH * 0.02;
+      targetRot.x = 0.24;
+      targetRot.y = -0.32;
+      if (stickHint) stickHint.classList.remove('is-visible');
       return;
     }
 
-    if (isHome) {
+    // 2. Home page
+    if (route === '/') {
       if (sectionKey === 'home') {
+        setStageDimmed(false);
         if (isPhone) {
+          // Full width minus 16px side padding, cleanly at top of hero
+          const phoneWidthFrac = ((vw - 32) / vw) * 0.9;
+          targetScale.v = fitScale(phoneWidthFrac, 0.34);
           targetPos.x = 0;
-          targetPos.y = 0.86;
-          targetScale.v = 0.62;
+          targetPos.y = visH * 0.255;
+          targetRot.x = 0.16;
+          targetRot.y = -0.14;
         } else if (isTablet) {
-          targetPos.x = 0.72;
-          targetPos.y = 0.32;
-          targetScale.v = 0.82;
+          targetScale.v = fitScale(0.52, 0.42);
+          targetPos.x = visW * 0.18;
+          targetPos.y = visH * 0.12;
+          targetRot.x = 0.14;
+          targetRot.y = -0.22;
         } else {
-          // Right 61.8% hero stage with headline overlapping its left edge
-          targetPos.x = 1.18;
-          targetPos.y = 0.04;
-          targetScale.v = 1.06;
+          // Laptop/Large: ~52% viewport width max, centered inside right 61.8% column, never cropped
+          const s = fitScale(0.5, 0.64);
+          const halfRenderedW = (MODEL_W * s) * 0.5;
+          const safeRightMargin = visW * 0.035;
+          const idealX = visW * 0.205;
+          targetScale.v = s;
+          targetPos.x = Math.min(idealX, visW * 0.5 - halfRenderedW - safeRightMargin);
+          targetPos.y = visH * 0.01;
+          targetRot.x = 0.14;
+          targetRot.y = -0.26;
         }
-        targetRot.x = 0.16;
-        targetRot.y = -0.32;
-      } else {
-        // Scroll-triggered sections rotate controller to face the viewer
-        const onRightSide = sectionKey === 'rates' || sectionKey === 'events';
-        if (isPhone) {
-          targetPos.x = 0;
-          targetPos.y = 1.05;
-          targetScale.v = 0.52;
-        } else if (isTablet) {
-          targetPos.x = onRightSide ? 0.95 : -0.95;
-          targetPos.y = 0.1;
-          targetScale.v = 0.76;
-        } else {
-          targetPos.x = onRightSide ? 1.35 : -1.35;
-          targetPos.y = 0.02;
-          targetScale.v = 0.96;
-        }
-        // Face forward with slight sculpted angle emphasizing the pressed button
-        targetRot.x = 0.12;
-        targetRot.y = onRightSide ? -0.18 : 0.18;
+        if (stickHint) stickHint.classList.toggle('is-visible', !isPhone);
+        return;
       }
-      if (stickHint) stickHint.classList.toggle('is-visible', sectionKey === 'home');
-    } else if (isSetup) {
-      targetPos.x = isPhone ? 0 : 1.25;
-      targetPos.y = isPhone ? 0.95 : 0.1;
-      targetScale.v = isPhone ? 0.56 : 0.92;
-      targetRot.x = 0.22;
-      targetRot.y = -0.25;
+
+      if (sectionKey === 'reviews') {
+        // Hide smoothly on full-width Reviews grid so it never sits behind review cards
+        setStageDimmed(true);
+        if (stickHint) stickHint.classList.remove('is-visible');
+        return;
+      }
+
+      // Later scroll-triggered sections (Rates, Setup, Events, Book):
+      // Shrink to ~34% width and dock cleanly on the OPPOSITE side of the text rail!
+      if (isPhone || isTablet) {
+        // On narrower screens, hide behind-text controller so text is 100% unobstructed
+        setStageDimmed(true);
+        if (stickHint) stickHint.classList.remove('is-visible');
+        return;
+      }
+
+      setStageDimmed(false);
+      const railOnLeft = sectionKey === 'rates' || sectionKey === 'events';
+      const s = fitScale(0.34, 0.48);
+      const halfW = (MODEL_W * s) * 0.5;
+      const edgePad = visW * 0.04;
+      const dockX = Math.min(visW * 0.28, visW * 0.5 - halfW - edgePad);
+
+      targetScale.v = s;
+      targetPos.x = railOnLeft ? dockX : -dockX;
+      targetPos.y = 0;
+      targetRot.x = 0.1;
+      targetRot.y = railOnLeft ? -0.16 : 0.16;
       if (stickHint) stickHint.classList.remove('is-visible');
-    } else {
-      // Subtle ambient presence on inner transactional routes (Rates, Events, Book)
-      targetPos.x = isPhone ? 0 : 1.65;
-      targetPos.y = isPhone ? 1.15 : -0.15;
-      targetScale.v = isPhone ? 0.45 : 0.72;
-      targetRot.x = 0.18;
-      targetRot.y = -0.22;
-      if (stickHint) stickHint.classList.remove('is-visible');
+      return;
     }
+
+    // 3. Inner routes (/rates, /setup, /events, /book):
+    // Dock cleanly in the open top-right hero margin on laptop (>=1024px) only when at hero;
+    // dim cleanly once scrolled into full-width tables/forms/zones.
+    if (isPhone || isTablet) {
+      setStageDimmed(route !== '/setup');
+      targetScale.v = fitScale(0.62, 0.28);
+      targetPos.x = 0;
+      targetPos.y = visH * 0.18;
+      if (stickHint) stickHint.classList.remove('is-visible');
+      return;
+    }
+
+    if (sectionKey === 'inner-content') {
+      setStageDimmed(true);
+      if (stickHint) stickHint.classList.remove('is-visible');
+      return;
+    }
+
+    setStageDimmed(false);
+    const s = fitScale(0.29, 0.36);
+    const halfW = (MODEL_W * s) * 0.5;
+    const edgePad = visW * 0.045;
+    targetScale.v = s;
+    targetPos.x = Math.min(visW * 0.31, visW * 0.5 - halfW - edgePad);
+    targetPos.y = visH * 0.14;
+    targetRot.x = 0.14;
+    targetRot.y = -0.22;
+    if (stickHint) stickHint.classList.remove('is-visible');
   }
 
   function pressButton(buttonId, { silent = false } = {}) {
@@ -584,26 +910,35 @@ export function createControllerEngine() {
       playControllerClick(activeButton);
     }
 
-    if (mode === 'fallback') {
-      updateFallbackRender();
+    if (reduced && renderer && scene && camera) {
+      applyTransforms(0);
+      renderer.render(scene, camera);
     }
   }
 
   function setExplodeProgress(progress) {
     explodeTarget = Math.max(0, Math.min(1, progress));
-    if (mode === 'fallback') {
-      explodeCurrent = explodeTarget;
-      updateFallbackRender();
-    }
     if (currentRoute === '/setup') {
-      updateLayoutPose('/setup', 'setup');
+      updateLayoutPose('/setup', explodeTarget > 0.03 ? 'setup' : 'inner-content');
+    }
+    if (reduced && renderer && scene && camera) {
+      explodeCurrent = explodeTarget;
+      applyTransforms(0);
+      renderer.render(scene, camera);
+      updateExplodedCallouts();
     }
   }
 
+  /**
+   * Projects all 5 exploded 3D sub-assemblies to screen space and draws crisp
+   * 1px Chrome SVG leader lines with Signal orange anchor dots to perimeter labels.
+   */
   function updateExplodedCallouts() {
-    if (!explodedLabelsEl) return;
-    if (explodeCurrent < 0.16 || currentRoute !== '/setup') {
+    if (!explodedLabelsEl || !explodedLeadersEl) return;
+
+    if (explodeCurrent < 0.14 || currentRoute !== '/setup' || !camera || !rootGroup) {
       explodedLabelsEl.hidden = true;
+      explodedLeadersEl.hidden = true;
       return;
     }
 
@@ -620,52 +955,130 @@ export function createControllerEngine() {
     }
 
     explodedLabelsEl.hidden = false;
-    const opacity = Math.min(1, (explodeCurrent - 0.16) / 0.35);
+    explodedLeadersEl.hidden = false;
 
-    if (mode === 'fallback' || !camera || !rootGroup) {
-      // Static balanced coordinates for fallback mode
-      const fallbackPos = {
-        shell: [50, 26],
-        sticks: [30, 68],
-        buttons: [72, 46],
-        core: [50, 52]
-      };
-      explodedLabelsEl.querySelectorAll('.exploded-callout').forEach((el) => {
-        const coords = fallbackPos[el.dataset.part] || [50, 50];
-        el.style.left = `${coords[0]}%`;
-        el.style.top = `${coords[1]}%`;
-        el.style.opacity = String(opacity);
-      });
+    const opacity = Math.min(1, (explodeCurrent - 0.14) / 0.28);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const isPhone = w < 640;
+
+    // World anchor points on each separated 3D layer
+    const worldAnchors = {
+      shell: new THREE.Vector3(-0.75, 0.72, 0.0).applyMatrix4(shellGroup.matrixWorld),
+      touchpad: new THREE.Vector3(0.12, 0.48, 0.34).applyMatrix4(touchpadGroup.matrixWorld),
+      buttons: new THREE.Vector3(1.18, 0.22, 0.32).applyMatrix4(buttonsGroup.matrixWorld),
+      core: new THREE.Vector3(0.0, 0.04, 0.05).applyMatrix4(coreGroup.matrixWorld),
+      sticks: new THREE.Vector3(-0.56, -0.24, 0.38).applyMatrix4(sticksGroup.matrixWorld)
+    };
+
+    // Clean, non-overlapping perimeter label positions (% of viewport)
+    const labelTargets = isPhone
+      ? {
+          shell: [25, 24],
+          touchpad: [75, 24],
+          buttons: [76, 66],
+          core: [50, 77],
+          sticks: [24, 66]
+        }
+      : {
+          shell: [18, 28],
+          touchpad: [52, 20],
+          buttons: [82, 34],
+          core: [80, 68],
+          sticks: [20, 70]
+        };
+
+    explodedLeadersEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    let svgLines = '';
+
+    explodedLabelsEl.querySelectorAll('.exploded-callout').forEach((el) => {
+      const part = el.dataset.part;
+      const vec = worldAnchors[part];
+      const tgt = labelTargets[part];
+      if (!vec || !tgt) return;
+
+      vec.project(camera);
+      const ax = (vec.x * 0.5 + 0.5) * w;
+      const ay = (-vec.y * 0.5 + 0.5) * h;
+
+      const lx = (tgt[0] / 100) * w;
+      const ly = (tgt[1] / 100) * h;
+
+      el.style.left = `${lx.toFixed(1)}px`;
+      el.style.top = `${ly.toFixed(1)}px`;
+      el.style.opacity = opacity.toFixed(2);
+
+      // Elbow polyline for clean architectural HUD callout aesthetic
+      const midX = ax + (lx - ax) * 0.55;
+      svgLines += `
+        <polyline
+          points="${ax.toFixed(1)},${ay.toFixed(1)} ${midX.toFixed(1)},${ly.toFixed(1)} ${lx.toFixed(1)},${ly.toFixed(1)}"
+          fill="none"
+          stroke="#A9B1BD"
+          stroke-opacity="${(opacity * 0.65).toFixed(2)}"
+          stroke-width="1"
+        />
+        <circle
+          cx="${ax.toFixed(1)}"
+          cy="${ay.toFixed(1)}"
+          r="3.2"
+          fill="${CONFIG.theme.accent}"
+          fill-opacity="${opacity.toFixed(2)}"
+        />
+      `;
+    });
+
+    explodedLeadersEl.innerHTML = svgLines;
+  }
+
+  function bindTiltButton() {
+    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const inlineTiltBtn = document.getElementById('tilt-permission-btn');
+    if (!isTouch || typeof window.DeviceOrientationEvent === 'undefined') {
+      if (inlineTiltBtn) inlineTiltBtn.hidden = true;
       return;
     }
 
-    const anchors = {
-      shell: new THREE.Vector3(0, 0.95, 0.2).applyMatrix4(shellGroup.matrixWorld),
-      sticks: new THREE.Vector3(-0.75, -0.5, 0.6).applyMatrix4(sticksGroup.matrixWorld),
-      buttons: new THREE.Vector3(1.45, 0.25, 0.6).applyMatrix4(buttonsGroup.matrixWorld),
-      core: new THREE.Vector3(0, 0.05, 0.1).applyMatrix4(coreGroup.matrixWorld)
+    const enableOrientation = () => {
+      window.addEventListener(
+        'deviceorientation',
+        (ev) => {
+          if (ev.gamma == null || ev.beta == null) return;
+          tilt.active = true;
+          tilt.x = Math.max(-1, Math.min(1, ev.gamma / 30));
+          tilt.y = Math.max(-1, Math.min(1, (ev.beta - 42) / 30));
+        },
+        { passive: true }
+      );
     };
 
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const padX = w < 640 ? 92 : 120;
-
-    explodedLabelsEl.querySelectorAll('.exploded-callout').forEach((el) => {
-      const vec = anchors[el.dataset.part];
-      if (!vec) return;
-      vec.project(camera);
-      const rawX = (vec.x * 0.5 + 0.5) * w;
-      const rawY = (-vec.y * 0.5 + 0.5) * h;
-      const clampedX = Math.max(padX, Math.min(w - padX, rawX));
-      const clampedY = Math.max(88, Math.min(h - 110, rawY));
-      el.style.left = `${clampedX.toFixed(1)}px`;
-      el.style.top = `${clampedY.toFixed(1)}px`;
-      el.style.opacity = String(opacity.toFixed(2));
-    });
+    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+      if (inlineTiltBtn) {
+        inlineTiltBtn.hidden = false;
+        inlineTiltBtn.onclick = async () => {
+          try {
+            const res = await window.DeviceOrientationEvent.requestPermission();
+            if (res === 'granted') {
+              enableOrientation();
+              inlineTiltBtn.textContent = 'Tilt active';
+              window.setTimeout(() => {
+                inlineTiltBtn.hidden = true;
+              }, 1200);
+              return;
+            }
+          } catch {
+            // Fall back to gentle idle sway
+          }
+          inlineTiltBtn.hidden = true;
+        };
+      }
+    } else {
+      enableOrientation();
+      if (inlineTiltBtn) inlineTiltBtn.hidden = true;
+    }
   }
 
   function bindInputs() {
-    // Laptop cursor tracking
     window.addEventListener(
       'pointermove',
       (e) => {
@@ -673,8 +1086,8 @@ export function createControllerEngine() {
         pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
 
         if (draggingStick) {
-          const dx = Math.max(-1, Math.min(1, (e.clientX - dragOrigin.x) / 68));
-          const dy = Math.max(-1, Math.min(1, (e.clientY - dragOrigin.y) / 68));
+          const dx = Math.max(-1, Math.min(1, (e.clientX - dragOrigin.x) / 64));
+          const dy = Math.max(-1, Math.min(1, (e.clientY - dragOrigin.y) / 64));
           if (draggingStick === 'left') {
             stickTarget.leftX = dx;
             stickTarget.leftY = dy;
@@ -690,9 +1103,8 @@ export function createControllerEngine() {
       { passive: true }
     );
 
-    // Raycasted analog stick drag
     canvasEl.addEventListener('pointerdown', (e) => {
-      if (mode !== 'webgl' || !camera || !stickParts.leftHit) return;
+      if (isStageHidden || !camera || !stickParts.leftHit) return;
       ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
       ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
@@ -718,61 +1130,93 @@ export function createControllerEngine() {
     window.addEventListener('pointerup', endStickDrag);
     window.addEventListener('pointercancel', endStickDrag);
 
-    // Mobile DeviceOrientation tilt (with iOS permission button)
-    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (isTouch && typeof window.DeviceOrientationEvent !== 'undefined') {
-      const enableOrientation = () => {
-        window.addEventListener(
-          'deviceorientation',
-          (ev) => {
-            if (ev.gamma == null || ev.beta == null) return;
-            tilt.active = true;
-            tilt.x = Math.max(-1, Math.min(1, ev.gamma / 30));
-            tilt.y = Math.max(-1, Math.min(1, (ev.beta - 42) / 30));
-          },
-          { passive: true }
-        );
-      };
-
-      if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
-        const inlineTiltBtn = document.getElementById('tilt-permission-btn');
-        if (inlineTiltBtn) {
-          inlineTiltBtn.hidden = false;
-          inlineTiltBtn.addEventListener('click', async () => {
-            try {
-              const res = await window.DeviceOrientationEvent.requestPermission();
-              if (res === 'granted') {
-                enableOrientation();
-              }
-            } catch {
-              // Fall back silently to idle sway
-            }
-            inlineTiltBtn.hidden = true;
-          });
-        }
-      } else {
-        enableOrientation();
-      }
-    }
-
-    // Resize & visibility throttling
     window.addEventListener('resize', () => {
       if (renderer && camera) {
         renderer.setSize(window.innerWidth, window.innerHeight, false);
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
       }
-      updateLayoutPose(currentRoute, activeButton === 'none' ? 'home' : currentRoute.replace('/', '') || 'home');
-      if (mode === 'fallback') updateFallbackRender();
+      updateLayoutPose(currentRoute, activeSection);
+      if (reduced && renderer && scene && camera) {
+        applyTransforms(0);
+        renderer.render(scene, camera);
+        updateExplodedCallouts();
+      }
     });
 
     document.addEventListener('visibilitychange', () => {
       isPaused = document.hidden;
-      if (!isPaused && mode === 'webgl' && !rafId) {
+      if (!isPaused && !reduced && !rafId) {
         lastFrameTs = performance.now();
         rafId = requestAnimationFrame(tick);
       }
     });
+  }
+
+  function applyTransforms(t, ease = 1) {
+    stickCurrent.leftX += (stickTarget.leftX - stickCurrent.leftX) * 0.22;
+    stickCurrent.leftY += (stickTarget.leftY - stickCurrent.leftY) * 0.22;
+    stickCurrent.rightX += (stickTarget.rightX - stickCurrent.rightX) * 0.22;
+    stickCurrent.rightY += (stickTarget.rightY - stickCurrent.rightY) * 0.22;
+
+    if (stickParts.leftPivot && stickParts.rightPivot) {
+      stickParts.leftPivot.rotation.y = stickCurrent.leftX * 0.42;
+      stickParts.leftPivot.rotation.x = stickCurrent.leftY * 0.42;
+      stickParts.rightPivot.rotation.y = stickCurrent.rightX * 0.42;
+      stickParts.rightPivot.rotation.x = stickCurrent.rightY * 0.42;
+    }
+
+    const nudgeTargetX = (stickCurrent.leftX + stickCurrent.rightX) * 0.28;
+    const nudgeTargetY = -(stickCurrent.leftY + stickCurrent.rightY) * 0.22;
+    sceneNudge.x += (nudgeTargetX - sceneNudge.x) * ease;
+    sceneNudge.y += (nudgeTargetY - sceneNudge.y) * ease;
+
+    const inputX = reduced ? 0 : tilt.active ? tilt.x : pointer.x;
+    const inputY = reduced ? 0 : tilt.active ? tilt.y : pointer.y;
+    const swayX = reduced ? 0 : Math.sin(t * 0.85) * 0.035;
+    const swayY = reduced ? 0 : Math.cos(t * 0.62) * 0.055;
+    const floatY = reduced ? 0 : Math.sin(t * 1.1) * 0.055;
+
+    const desiredRotX = targetRot.x - inputY * 0.16 + swayX - sceneNudge.y * 0.3;
+    const desiredRotY = targetRot.y + inputX * 0.22 + swayY + sceneNudge.x * 0.36;
+    const desiredRotZ = targetRot.z - inputX * 0.035;
+
+    currentRot.x += (desiredRotX - currentRot.x) * ease;
+    currentRot.y += (desiredRotY - currentRot.y) * ease;
+    currentRot.z += (desiredRotZ - currentRot.z) * ease;
+
+    currentPos.x += (targetPos.x + sceneNudge.x * 0.28 - currentPos.x) * ease;
+    currentPos.y += (targetPos.y + floatY + sceneNudge.y * 0.22 - currentPos.y) * ease;
+    currentScale.v += (targetScale.v - currentScale.v) * ease;
+
+    rootGroup.rotation.set(currentRot.x, currentRot.y, currentRot.z);
+    rootGroup.position.set(currentPos.x, currentPos.y, 0);
+    rootGroup.scale.setScalar(currentScale.v);
+
+    // 5-axis Exploded View separation (clear architectural axes)
+    explodeCurrent += (explodeTarget - explodeCurrent) * (reduced ? 1 : 0.14);
+    const e = explodeCurrent;
+    shellGroup.position.set(-e * 0.22, e * 0.24, -e * 0.78);
+    touchpadGroup.position.set(0, e * 0.56, e * 0.44);
+    coreGroup.position.set(0, 0.04, 0.0);
+    coreGroup.rotation.z = t * (0.35 + e * 1.1);
+    coreGroup.scale.setScalar(0.84 + e * 0.46);
+    buttonsGroup.position.set(e * 0.48, e * 0.12, e * 0.52);
+    sticksGroup.position.set(-e * 0.36, -e * 0.46, e * 0.64);
+
+    // Engraved face button press + Signal orange illumination
+    let anyLit = 0;
+    Object.values(faceButtons).forEach((btn) => {
+      btn.currentPress += (btn.targetPress - btn.currentPress) * (reduced ? 1 : 0.24);
+      btn.group.position.z = btn.baseZ - btn.currentPress * 0.048;
+      btn.topMat.emissiveIntensity = 0.08 + btn.currentPress * 2.2;
+      btn.sideMat.emissiveIntensity = btn.currentPress * 0.9;
+      anyLit = Math.max(anyLit, btn.currentPress);
+    });
+
+    if (accentPointLight) {
+      accentPointLight.intensity = 0.4 + anyLit * 1.9 + e * 1.5;
+    }
   }
 
   function startLoop() {
@@ -781,7 +1225,7 @@ export function createControllerEngine() {
   }
 
   function tick(ts) {
-    if (isPaused || mode !== 'webgl') {
+    if (isPaused || reduced) {
       rafId = 0;
       return;
     }
@@ -790,7 +1234,7 @@ export function createControllerEngine() {
     lastFrameTs = ts;
     const t = ts * 0.001;
 
-    // Frame-time performance monitor (>14ms avg triggers graceful reduction)
+    // Frame-time performance guard (>14ms avg reduces DPR cleanly without ugly fallback swap)
     frameSamples.push(dtMs);
     if (frameSamples.length >= 45) {
       const avg = frameSamples.reduce((a, b) => a + b, 0) / frameSamples.length;
@@ -800,10 +1244,7 @@ export function createControllerEngine() {
         if (highFrameStrikes === 2 && qualityLevel === 2) {
           qualityLevel = 1;
           renderer.setPixelRatio(1);
-          if (rimLight) rimLight.intensity = 0.4;
-        } else if (highFrameStrikes >= 5 && avg > 18) {
-          useFallback('perf-guard');
-          return;
+          if (rimLight) rimLight.intensity = 1.8;
         }
       } else {
         highFrameStrikes = Math.max(0, highFrameStrikes - 1);
@@ -811,71 +1252,11 @@ export function createControllerEngine() {
     }
 
     const ease = 1 - Math.exp(-dtMs * 0.0085);
+    applyTransforms(t, ease);
 
-    // Smooth stick spring interpolation + scene nudge
-    stickCurrent.leftX += (stickTarget.leftX - stickCurrent.leftX) * 0.22;
-    stickCurrent.leftY += (stickTarget.leftY - stickCurrent.leftY) * 0.22;
-    stickCurrent.rightX += (stickTarget.rightX - stickCurrent.rightX) * 0.22;
-    stickCurrent.rightY += (stickTarget.rightY - stickCurrent.rightY) * 0.22;
-
-    if (stickParts.leftPivot && stickParts.rightPivot) {
-      stickParts.leftPivot.rotation.y = stickCurrent.leftX * 0.48;
-      stickParts.leftPivot.rotation.x = stickCurrent.leftY * 0.48;
-      stickParts.rightPivot.rotation.y = stickCurrent.rightX * 0.48;
-      stickParts.rightPivot.rotation.x = stickCurrent.rightY * 0.48;
+    if (!isStageHidden) {
+      renderer.render(scene, camera);
     }
-
-    const nudgeTargetX = (stickCurrent.leftX + stickCurrent.rightX) * 0.36;
-    const nudgeTargetY = -(stickCurrent.leftY + stickCurrent.rightY) * 0.26;
-    sceneNudge.x += (nudgeTargetX - sceneNudge.x) * ease;
-    sceneNudge.y += (nudgeTargetY - sceneNudge.y) * ease;
-
-    // Combine base pose + idle sway + cursor/tilt input
-    const inputX = tilt.active ? tilt.x : pointer.x;
-    const inputY = tilt.active ? tilt.y : pointer.y;
-
-    const desiredRotX = targetRot.x - inputY * 0.22 + Math.sin(t * 0.9) * 0.045 - sceneNudge.y * 0.35;
-    const desiredRotY = targetRot.y + inputX * 0.28 + Math.cos(t * 0.65) * 0.075 + sceneNudge.x * 0.42;
-    const desiredRotZ = targetRot.z - inputX * 0.05;
-
-    currentRot.x += (desiredRotX - currentRot.x) * ease;
-    currentRot.y += (desiredRotY - currentRot.y) * ease;
-    currentRot.z += (desiredRotZ - currentRot.z) * ease;
-
-    currentPos.x += (targetPos.x + sceneNudge.x * 0.4 - currentPos.x) * ease;
-    currentPos.y += (targetPos.y + Math.sin(t * 1.15) * 0.08 + sceneNudge.y * 0.3 - currentPos.y) * ease;
-    currentScale.v += (targetScale.v - currentScale.v) * ease;
-
-    rootGroup.rotation.set(currentRot.x, currentRot.y, currentRot.z);
-    rootGroup.position.set(currentPos.x, currentPos.y, 0);
-    rootGroup.scale.setScalar(currentScale.v);
-
-    // Exploded view layer separation
-    explodeCurrent += (explodeTarget - explodeCurrent) * 0.14;
-    shellGroup.position.z = -explodeCurrent * 0.82;
-    shellGroup.position.y = explodeCurrent * 0.12;
-    coreGroup.position.z = 0.04;
-    coreGroup.rotation.z = t * (0.4 + explodeCurrent * 1.2);
-    coreGroup.scale.setScalar(0.82 + explodeCurrent * 0.48);
-    sticksGroup.position.z = explodeCurrent * 0.72;
-    sticksGroup.position.y = -explodeCurrent * 0.38;
-    buttonsGroup.position.z = explodeCurrent * 0.56;
-    buttonsGroup.position.y = explodeCurrent * 0.24;
-
-    // Face button spring press + Signal orange illumination
-    let anyLit = 0;
-    Object.values(faceButtons).forEach((btn) => {
-      btn.currentPress += (btn.targetPress - btn.currentPress) * 0.22;
-      btn.group.position.z = btn.baseZ - btn.currentPress * 0.065;
-      btn.material.emissiveIntensity = btn.currentPress * 2.1;
-      anyLit = Math.max(anyLit, btn.currentPress);
-    });
-
-    if (accentPointLight) {
-      accentPointLight.intensity = 0.65 + anyLit * 2.2 + explodeCurrent * 1.6;
-    }
-
-    renderer.render(scene, camera);
     updateExplodedCallouts();
     rafId = requestAnimationFrame(tick);
   }
@@ -885,6 +1266,7 @@ export function createControllerEngine() {
     scrollTriggers.forEach((st) => st.kill());
     scrollTriggers = [];
     setExplodeProgress(0);
+    bindTiltButton();
 
     const routeMap = {
       '/': { section: 'home', button: 'none' },
@@ -898,7 +1280,7 @@ export function createControllerEngine() {
     updateLayoutPose(routePath, initial.section);
     pressButton(initial.button, { silent: true });
 
-    // Bind scroll-triggered button presses across [data-controller-section] blocks
+    // Bind Home scroll-triggered sections
     const sections = document.querySelectorAll('[data-controller-section]');
     sections.forEach((sec) => {
       const key = sec.getAttribute('data-controller-section');
@@ -907,29 +1289,55 @@ export function createControllerEngine() {
 
       const st = ScrollTrigger.create({
         trigger: sec,
-        start: 'top 58%',
-        end: 'bottom 42%',
+        start: 'top 56%',
+        end: 'bottom 44%',
         onEnter: () => activateSection(key, mapping.button, sec),
         onEnterBack: () => activateSection(key, mapping.button, sec)
       });
       scrollTriggers.push(st);
     });
 
-    // Bind exploded controller track on /setup
+    // Hide controller smoothly over Home Reviews / Footer or inner content bands
+    if (routePath === '/') {
+      const reviewsBand = document.querySelector('.reviews-grid');
+      if (reviewsBand) {
+        scrollTriggers.push(
+          ScrollTrigger.create({
+            trigger: reviewsBand,
+            start: 'top 78%',
+            onEnter: () => updateLayoutPose('/', 'reviews'),
+            onLeaveBack: () => updateLayoutPose('/', 'book')
+          })
+        );
+      }
+    } else if (routePath !== '/setup') {
+      const firstBand = document.querySelector('main .band');
+      if (firstBand) {
+        scrollTriggers.push(
+          ScrollTrigger.create({
+            trigger: firstBand,
+            start: 'top 62%',
+            onEnter: () => updateLayoutPose(routePath, 'inner-content'),
+            onLeaveBack: () => updateLayoutPose(routePath, initial.section)
+          })
+        );
+      }
+    }
+
+    // Bind 5-axis Exploded Controller Track on /setup
     const explodeTrack = document.querySelector('[data-explode-track]');
     if (explodeTrack) {
       const fillEl = explodeTrack.querySelector('.explode-progress-fill');
       const st = ScrollTrigger.create({
         trigger: explodeTrack,
-        start: 'top 65%',
-        end: 'bottom 60%',
+        start: 'top 68%',
+        end: 'bottom 58%',
         scrub: 0.35,
         onUpdate: (self) => {
-          // Smooth bell curve: pulls apart cleanly then snaps back together at the end
           const p = self.progress;
           let amount = 0;
-          if (p < 0.28) {
-            amount = p / 0.28;
+          if (p < 0.24) {
+            amount = p / 0.24;
           } else if (p < 0.78) {
             amount = 1;
           } else {
@@ -951,7 +1359,6 @@ export function createControllerEngine() {
     updateLayoutPose(currentRoute, sectionKey);
     pressButton(buttonId, { silent: sectionKey === 'home' });
 
-    // Highlight the matching section heading glyph
     document.querySelectorAll('[data-controller-section] .section-glyph').forEach((g) => {
       g.classList.remove('glyph-active');
     });
