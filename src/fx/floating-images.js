@@ -2,17 +2,13 @@ import { CONFIG } from '../config.js';
 import { prefersReducedMotion } from './transitions.js';
 
 /**
- * Reserved-Zone Floating Holographic Images System.
- * - Floating images live ONLY inside dedicated inter-section / margin zones
- *   (`[data-floating-zone]`) so they NEVER sit behind or on top of text,
- *   buttons, chips, or tables.
- * - Enforces >= 21px clearance from every text block, button, and table via
- *   live bounding-rect validation on layout & resize.
- * - Phone (< 640px): strictly at most 2 floating images per gallery band,
- *   placed only in clean vertical gaps between sections.
- * - Desktop / Tablet: fewer, larger holographic frames (1px Chrome border,
- *   8px corner brackets, clean HUD label) with slow bounded drift, scroll
- *   parallax, hover tilt, and 3D stick-nudge response.
+ * Staggered Reserved-Zone Floating Holographic Images System.
+ * - Breaks straight rows of three into staggered asymmetric depth compositions
+ *   (one large feature frame + two smaller frames at varied depths & vertical offsets).
+ * - Drifts gently, responds to scroll parallax by depth, tilts subtly with the
+ *   global mouse cursor and local hover, and nudges with controller sticks.
+ * - Strictly enforces >= 21px clearance from every text block, button, and table.
+ * - Phone (< 640px): strictly at most 2 staggered frames per inter-section zone.
  */
 export function createFloatingImages() {
   let cards = [];
@@ -20,6 +16,7 @@ export function createFloatingImages() {
   let isPaused = false;
   let stickNudge = { x: 0, y: 0 };
   let tiltOffset = { x: 0, y: 0 };
+  let mouseNorm = { x: 0, y: 0 };
   const reduced = prefersReducedMotion();
   const MIN_CLEARANCE = 21;
 
@@ -50,12 +47,17 @@ export function createFloatingImages() {
       zoneEl.innerHTML = '';
       if (!selected.length) return;
 
+      const flipped = zIdx % 2 === 1;
       const grid = document.createElement('div');
-      grid.className = `floating-grid floating-grid--count-${selected.length}`;
+      grid.className = `floating-grid floating-grid--count-${selected.length}${flipped ? ' floating-grid--flip' : ''}`;
+
+      // Deliberately distinct depth layers (large feature vs foreground/background small cards)
+      const depthPresets = flipped ? [0.5, 0.95, 0.68] : [0.92, 0.52, 0.74];
 
       selected.forEach((img, idx) => {
+        const isLarge = selected.length === 3 ? (flipped ? idx === 1 : idx === 0) : idx === 0;
         const slot = document.createElement('div');
-        slot.className = `holo-slot holo-slot--${idx}`;
+        slot.className = `holo-slot holo-slot--${idx} ${isLarge ? 'holo-slot--lg' : 'holo-slot--sm'}`;
 
         const card = document.createElement('figure');
         card.className = 'holo-card interactive-surface';
@@ -83,8 +85,8 @@ export function createFloatingImages() {
         const item = {
           el: card,
           slot,
-          depth: img.depth || 0.6,
-          phase: zIdx * 2.1 + idx * 1.45 + 0.4,
+          depth: depthPresets[idx] || img.depth || 0.65,
+          phase: zIdx * 2.1 + idx * 1.65 + 0.35,
           hoverX: 0,
           hoverY: 0,
           isHovered: false,
@@ -94,8 +96,8 @@ export function createFloatingImages() {
         if (!reduced && !isPhone) {
           card.addEventListener('pointermove', (ev) => {
             const rect = card.getBoundingClientRect();
-            item.hoverX = ((ev.clientX - rect.left) / rect.width - 0.5) * 10;
-            item.hoverY = ((ev.clientY - rect.top) / rect.height - 0.5) * -10;
+            item.hoverX = ((ev.clientX - rect.left) / rect.width - 0.5) * 11;
+            item.hoverY = ((ev.clientY - rect.top) / rect.height - 0.5) * -11;
             item.isHovered = true;
           });
           card.addEventListener('pointerleave', () => {
@@ -120,10 +122,6 @@ export function createFloatingImages() {
     }
   }
 
-  /**
-   * Computes every protected text, button, chip, and table bounding rect
-   * and verifies each floating image maintains >= 21px clearance from them.
-   */
   function enforceClearance() {
     if (!cards.length) return;
     const protectedSelector =
@@ -149,7 +147,6 @@ export function createFloatingImages() {
       });
 
       if (collides) {
-        // Reserve extra vertical margin on parent zone if tight, or hide card cleanly
         it.slot.style.visibility = 'hidden';
         it.hiddenByClearance = true;
       }
@@ -165,33 +162,50 @@ export function createFloatingImages() {
     const t = ts * 0.001;
     const vh = window.innerHeight || 800;
     const isPhone = window.innerWidth < 640;
-    // Bounded drift strictly <= 5px so the 21px+ clearance padding is never violated
-    const driftAmp = isPhone ? 3.5 : 5.5;
+    const driftAmp = isPhone ? 3.5 : 6.0;
 
     for (let i = 0; i < cards.length; i += 1) {
       const it = cards[i];
       if (it.hiddenByClearance) continue;
 
       const rect = it.slot.getBoundingClientRect();
-      if (rect.bottom < -120 || rect.top > vh + 120) continue;
+      if (rect.bottom < -160 || rect.top > vh + 160) continue;
 
+      // Depth-weighted scroll parallax (clamped cleanly within reserved zone padding)
       const progress = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-      const parallaxY = Math.max(-10, Math.min(10, progress * -12 * it.depth));
-      const driftX = Math.sin(t * (0.45 + it.depth * 0.2) + it.phase) * driftAmp;
-      const driftY = Math.cos(t * (0.38 + it.depth * 0.16) + it.phase) * driftAmp;
+      const parallaxY = Math.max(-14, Math.min(14, progress * -18 * it.depth));
 
-      const nudgeX = stickNudge.x * 8 * it.depth + tiltOffset.x * 5 * it.depth;
+      // Gentle ambient drift
+      const driftX = Math.sin(t * (0.42 + it.depth * 0.22) + it.phase) * driftAmp;
+      const driftY = Math.cos(t * (0.36 + it.depth * 0.18) + it.phase) * driftAmp;
+
+      // Global subtle mouse shift + stick nudge + orientation tilt
+      const mouseShiftX = isPhone ? 0 : mouseNorm.x * 7 * it.depth;
+      const mouseShiftY = isPhone ? 0 : mouseNorm.y * 5 * it.depth;
+      const nudgeX = stickNudge.x * 9 * it.depth + tiltOffset.x * 5 * it.depth;
       const nudgeY = stickNudge.y * 6 * it.depth + tiltOffset.y * 4 * it.depth;
 
-      const rotX = it.isHovered ? it.hoverY : tiltOffset.y * -2.5;
-      const rotY = it.isHovered ? it.hoverX : tiltOffset.x * 2.5;
+      const rotX = it.isHovered ? it.hoverY : (isPhone ? tiltOffset.y * -2.5 : mouseNorm.y * -3.2 * it.depth);
+      const rotY = it.isHovered ? it.hoverX : (isPhone ? tiltOffset.x * 2.5 : mouseNorm.x * 3.8 * it.depth);
       const scale = it.isHovered ? 1.02 : 1;
 
-      it.el.style.transform = `translate3d(${(driftX + nudgeX).toFixed(1)}px, ${(parallaxY + driftY + nudgeY).toFixed(1)}px, 0) perspective(800px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${scale})`;
+      const tx = (driftX + mouseShiftX + nudgeX).toFixed(1);
+      const ty = (parallaxY + driftY + mouseShiftY + nudgeY).toFixed(1);
+
+      it.el.style.transform = `translate3d(${tx}px, ${ty}px, 0) perspective(840px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${scale})`;
     }
 
     rafId = requestAnimationFrame(tick);
   }
+
+  window.addEventListener(
+    'pointermove',
+    (ev) => {
+      mouseNorm.x = (ev.clientX / window.innerWidth) * 2 - 1;
+      mouseNorm.y = (ev.clientY / window.innerHeight) * 2 - 1;
+    },
+    { passive: true }
+  );
 
   window.addEventListener('noclip:stick-nudge', (ev) => {
     if (ev.detail) {

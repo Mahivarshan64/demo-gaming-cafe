@@ -133,8 +133,8 @@ export function renderHome(root) {
             </li>
           </ul>
           <div style="display:flex; flex-wrap:wrap; gap:13px;">
-            <a href="/setup" class="btn btn-primary" data-link>Inspect exploded view</a>
-            <a href="/book" class="btn btn-ghost" data-link>Reserve a zone</a>
+            <a href="/setup" class="btn btn-primary" data-link>Inspect full setup</a>
+            <button type="button" class="btn btn-ghost" data-replay-explode>Replay exploded view</button>
           </div>
         </div>
       </div>

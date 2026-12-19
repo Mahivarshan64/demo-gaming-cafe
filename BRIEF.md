@@ -116,3 +116,15 @@ Phase 5: images or IMAGE_PROMPTS.md, sound, SEO, accessibility, performance and 
 Phase 6: README: run, swap a client in 10 minutes, deploy to Vercel.
 After each phase: run it, fix errors, commit, update PROJECT_STATE.md, continue without waiting. If you run low on context: stop cleanly, commit, write exactly where you stopped in PROJECT_STATE.md, tell me.
 When done: short bullets of what works, what to check on my phone, and the run command.
+
+
+========================================
+12. QA & POLISH REFINEMENTS APPLIED
+========================================
+- Controller docking: DOM-measured empty-lane docking beside scrolled section panels (~32% width vs max 56% panel width), alternating sides (Rates right, Setup left, Events right, Book left), verified at 1280, 1440, and 1920.
+- Header: solid Graphite background (`rgba(21, 23, 28, 0.97)`) with subtle backdrop blur and 1px Chrome bottom rule plus live IST clock.
+- Spacing: tightened inter-section rhythm to 89px on laptop and 55px on phone (~40% tighter vertical flow).
+- Floating images: staggered asymmetric depth compositions (1 large + 2 small on desktop, max 2 on phone) inside reserved zones with >= 21px clearance from all text, buttons, and tables, with slow drift, scroll parallax, and mouse tilt.
+- Phone hero: removed duplicate Book and Call buttons from hero while sticky mobile dock is active; kept subtle inline Enable tilt link under headline; no raw phone numbers in buttons or headers.
+- Controller geometry: sculpted dual-grip body with clean underside arch, concave rubber thumbsticks with procedural grip texture & thin Chrome rings, clearly visible machined inset D-pad, engraved face button glyphs, subtle Signal-orange touchpad light bar, and stronger dual-rim studio lighting.
+- Exploded view: auto-triggers on scroll at 40% into view on both Home Setup and `/setup` with 5-axis separation and thin Chrome leader lines ("24 PCs", "240Hz", "8 console bays", "2 VR pods", "6-seat sim rig"), plus a Replay button.

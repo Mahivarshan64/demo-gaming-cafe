@@ -508,14 +508,14 @@ p {
 }
 
 /* ==========================================================================
-   RESERVED FLOATING HOLOGRAPHIC ZONES (Strictly outside text with >= 21px gap)
+   RESERVED FLOATING HOLOGRAPHIC ZONES (Staggered asymmetric 1-large + 2-small)
    ========================================================================== */
 .floating-zone {
   position: relative;
   z-index: var(--z-content);
   padding-block: var(--s-6);
   border-top: 1px solid var(--line-subtle);
-  background: rgba(21, 23, 28, 0.6);
+  background: rgba(21, 23, 28, 0.52);
   pointer-events: auto;
 }
 
@@ -535,28 +535,60 @@ p {
 
 @media (min-width: 768px) {
   .floating-grid--count-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.52fr) minmax(0, 0.92fr) minmax(0, 1.06fr);
     gap: var(--s-6);
+    align-items: start;
+    padding-block: var(--s-5);
+  }
+  .floating-grid--count-3.floating-grid--flip {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.52fr) minmax(0, 1.02fr);
   }
   .floating-grid--count-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
     gap: var(--s-6);
-    max-width: 960px;
+    max-width: 940px;
     margin-inline: auto;
+    align-items: center;
   }
 }
 
 .holo-slot {
   min-width: 0;
-  padding: 8px;
+  padding: 6px;
+}
+
+.holo-slot--lg .holo-card {
+  aspect-ratio: 16 / 10;
+}
+
+.holo-slot--sm .holo-card {
+  aspect-ratio: 4 / 3;
 }
 
 @media (min-width: 768px) {
+  .holo-slot--0 {
+    margin-top: 0;
+  }
   .holo-slot--1 {
-    transform: translateY(13px);
+    margin-top: var(--s-6);
   }
   .holo-slot--2 {
-    transform: translateY(-8px);
+    margin-top: var(--s-4);
+  }
+  .floating-grid--flip .holo-slot--0 {
+    margin-top: var(--s-6);
+  }
+  .floating-grid--flip .holo-slot--1 {
+    margin-top: 0;
+  }
+  .floating-grid--flip .holo-slot--2 {
+    margin-top: var(--s-5);
+  }
+}
+
+@media (max-width: 767px) {
+  .holo-slot--1 {
+    margin-top: var(--s-4);
   }
 }
 
@@ -640,7 +672,7 @@ p {
 }
 
 /* ==========================================================================
-   HEADER HUD + LIVE CLOCK
+   HEADER HUD + LIVE CLOCK (Solid Graphite + subtle blur + 1px Chrome line)
    ========================================================================== */
 .site-header {
   position: fixed;
@@ -648,8 +680,10 @@ p {
   left: 0;
   right: 0;
   z-index: var(--z-header);
-  background: rgba(21, 23, 28, 0.94);
-  border-bottom: 1px solid var(--line-subtle);
+  background: rgba(21, 23, 28, 0.97);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(169, 177, 189, 0.45);
 }
 
 .header-inner {

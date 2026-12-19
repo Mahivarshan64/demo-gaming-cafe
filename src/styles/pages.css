@@ -6,7 +6,7 @@
 /* Shared Page Sections + Quiet One-Shot Entrance Scanline */
 .band {
   position: relative;
-  padding-block: var(--s-7);
+  padding-block: var(--s-7); /* 55px on phone */
   border-top: 1px solid var(--line-subtle);
   overflow-x: clip;
 }
@@ -56,7 +56,7 @@
 
 @media (min-width: 1024px) {
   .band {
-    padding-block: var(--s-8);
+    padding-block: var(--s-8); /* 89px on laptop (tightened ~40%) */
   }
 }
 
@@ -96,15 +96,16 @@
    HOME PAGE — HERO (Phone: controller top ~45vh, text below; Laptop: 61.8% right)
    ========================================================================== */
 .hero-section {
-  min-height: calc(100dvh - var(--header-h));
+  min-height: calc(100dvh - var(--header-h) - var(--dock-h));
   display: grid;
   align-content: end;
-  padding-top: 44dvh;
-  padding-bottom: var(--s-7);
+  padding-top: 37dvh;
+  padding-bottom: var(--s-6);
 }
 
 @media (min-width: 1024px) {
   .hero-section {
+    min-height: calc(100dvh - var(--header-h));
     padding-top: var(--s-7);
     padding-bottom: var(--s-7);
     align-content: center;
@@ -185,21 +186,20 @@
 }
 
 .hero-actions {
-  display: flex;
+  display: none; /* Sticky mobile bar already provides Book slot + Call on phone */
   flex-wrap: wrap;
   gap: var(--s-4);
   padding-top: var(--s-2);
 }
 
-/* Hide duplicate hero "Book a slot" on phone while sticky bottom dock is visible */
-.hero-book-btn {
-  display: none;
+@media (min-width: 640px) {
+  .hero-actions {
+    display: flex;
+  }
 }
 
-@media (min-width: 640px) {
-  .hero-book-btn {
-    display: inline-flex;
-  }
+.hero-book-btn {
+  display: inline-flex;
 }
 
 /* Clean HUD Telemetry Strip under buttons */
@@ -240,24 +240,32 @@
 
 /* Home Scroll-Triggered Section Bands (Mapped to Controller Buttons) */
 .controller-band {
-  min-height: 68dvh;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
+  padding-block: var(--s-7); /* 55px phone */
+}
+
+@media (min-width: 1024px) {
+  .controller-band {
+    padding-block: var(--s-8); /* 89px laptop */
+  }
 }
 
 .band-rail {
   width: 100%;
   min-width: 0;
-  max-width: 540px;
-  background: rgba(21, 23, 28, 0.92);
+  max-width: 100%;
+  background: rgba(21, 23, 28, 0.94);
   border: 1px solid var(--line-subtle);
   padding: var(--s-5);
 }
 
 @media (min-width: 1024px) {
   .band-rail {
-    max-width: 520px;
+    /* Max 56% width so docked 32% 3D controller sits strictly in empty space */
+    max-width: min(56%, 620px);
     padding: var(--s-6);
   }
   .band-rail--right {
@@ -651,9 +659,9 @@
    ========================================================================== */
 .explode-track {
   position: relative;
-  min-height: 190dvh;
+  min-height: 155dvh;
   padding-top: var(--s-5);
-  padding-bottom: var(--s-7);
+  padding-bottom: var(--s-6);
 }
 
 .explode-sticky {

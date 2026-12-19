@@ -30,15 +30,15 @@ export function renderSetup(root) {
     <section class="band band--flush explode-track" data-explode-track aria-label="Exploded hardware inspection">
       <div class="shell">
         <div class="explode-sticky">
-          <div class="explode-hud-bar">
+          <div class="explode-hud-bar" style="pointer-events:auto;">
             <span class="mono" style="font-size:12px; color:var(--c-chrome);">Layer separation</span>
             <div class="explode-progress-track" aria-hidden="true">
               <div class="explode-progress-fill"></div>
             </div>
-            <span class="mono accent-text" style="font-size:12px;">Scroll</span>
+            <button type="button" class="tilt-inline-link" data-replay-explode style="font-size:12px; color:var(--c-accent); border-color:var(--c-accent);">Replay</button>
           </div>
           <p class="mono muted" style="font-size:13px; max-width:46ch;">
-            Shell, touchpad, buttons, core, and sticks separate along clear axes with live arena specs, then snap back into lock.
+            Shell, touchpad, buttons, core, and sticks separate automatically as you scroll, then snap back into lock.
           </p>
         </div>
       </div>
