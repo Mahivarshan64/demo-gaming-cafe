@@ -30,17 +30,20 @@ function hydrateShellFromConfig() {
     el.textContent = CONFIG.brand.shortName;
   });
   document.querySelectorAll('[data-brand-sub]').forEach((el) => {
-    el.textContent = CONFIG.brand.subline.toUpperCase();
+    el.textContent = CONFIG.brand.subline;
   });
 
   const bootBrand = document.querySelector('[data-boot-brand]');
   const bootLoc = document.querySelector('[data-boot-loc]');
-  if (bootBrand) bootBrand.textContent = `${CONFIG.brand.shortName} // ARENA HUD`;
-  if (bootLoc) bootLoc.textContent = `${CONFIG.location.area.toUpperCase()} · ${CONFIG.location.city.toUpperCase()}`;
+  if (bootBrand) bootBrand.textContent = `${CONFIG.brand.shortName} Arena HUD`;
+  if (bootLoc) bootLoc.textContent = `${CONFIG.location.area} · ${CONFIG.location.city}`;
 
   const dockCall = document.getElementById('dock-call');
   const dockDir = document.getElementById('dock-directions');
-  if (dockCall) dockCall.href = CONFIG.contact.phoneHref;
+  if (dockCall) {
+    dockCall.href = CONFIG.contact.phoneHref;
+    dockCall.setAttribute('aria-label', `Call ${CONFIG.brand.name}`);
+  }
   if (dockDir) dockDir.href = CONFIG.location.directionsUrl;
 
   const footer = document.getElementById('site-footer');
@@ -54,19 +57,19 @@ function hydrateShellFromConfig() {
             <p class="mono muted" style="font-size:13px; margin-top:13px;">${CONFIG.location.address}</p>
           </div>
           <div>
-            <div class="footer-col-title">Arena Navigation</div>
+            <div class="footer-col-title">Arena navigation</div>
             <ul class="footer-links">
               <li><a href="/" data-link>Lobby</a></li>
-              <li><a href="/rates" data-link>Rates &amp; Slot Finder</a></li>
-              <li><a href="/setup" data-link>Arena Setup</a></li>
-              <li><a href="/events" data-link>Tournaments &amp; LAN</a></li>
-              <li><a href="/book" data-link>Book a Slot</a></li>
+              <li><a href="/rates" data-link>Rates and slot finder</a></li>
+              <li><a href="/setup" data-link>Arena setup</a></li>
+              <li><a href="/events" data-link>Events and finals</a></li>
+              <li><a href="/book" data-link>Book a slot</a></li>
             </ul>
           </div>
           <div>
-            <div class="footer-col-title">Direct Desk</div>
+            <div class="footer-col-title">Direct desk</div>
             <ul class="footer-links">
-              <li><a href="${CONFIG.contact.phoneHref}">${CONFIG.contact.phone}</a></li>
+              <li><a href="${CONFIG.contact.phoneHref}" aria-label="Call ${CONFIG.brand.name}">Call front desk</a></li>
               <li><a href="${CONFIG.location.directionsUrl}" target="_blank" rel="noopener noreferrer">Get directions (${CONFIG.location.area})</a></li>
               <li><a href="/book" data-link>WhatsApp instant booking</a></li>
             </ul>
@@ -79,6 +82,72 @@ function hydrateShellFromConfig() {
       </div>
     `;
   }
+}
+
+/**
+ * Live Coimbatore IST clock in the top HUD header (Geist Mono).
+ */
+function initHudClock() {
+  const clockEl = document.getElementById('hud-clock');
+  if (!clockEl) return;
+
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CONFIG.hours.timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  });
+
+  const update = () => {
+    clockEl.textContent = `${fmt.format(new Date())} IST`;
+  };
+
+  update();
+  window.setInterval(update, 1000);
+}
+
+/**
+ * Quiet signature HUD entrance effects:
+ * - One-shot horizontal scanline sweep when a section enters the viewport
+ * - Corner brackets snapping smoothly into lock on `.hud-frame` panels
+ */
+let hudObserver = null;
+function initHudSectionEffects() {
+  if (hudObserver) {
+    hudObserver.disconnect();
+    hudObserver = null;
+  }
+
+  const targets = document.querySelectorAll('main .band, main .hud-frame');
+  if (!targets.length) return;
+
+  if (typeof window.IntersectionObserver === 'undefined') {
+    targets.forEach((el) => {
+      if (el.classList.contains('band')) el.classList.add('is-scanned');
+      if (el.classList.contains('hud-frame')) el.classList.add('is-locked');
+    });
+    return;
+  }
+
+  hudObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        if (el.classList.contains('band')) {
+          el.classList.add('is-scanned');
+        }
+        if (el.classList.contains('hud-frame')) {
+          el.classList.add('is-locked');
+        }
+        hudObserver.unobserve(el);
+      });
+    },
+    { threshold: 0.14 }
+  );
+
+  targets.forEach((el) => hudObserver.observe(el));
 }
 
 function initMobileMenu() {
@@ -143,6 +212,7 @@ function boot() {
   applyThemeTokens();
   injectLocalBusinessSchema();
   hydrateShellFromConfig();
+  initHudClock();
   initSound(document.getElementById('sound-toggle'));
   initMobileMenu();
   initButtonFlashFeedback();
@@ -164,6 +234,7 @@ function boot() {
     onRouteChange(path) {
       controller.onRouteChange(path);
       floatingImages.onRouteChange(path);
+      initHudSectionEffects();
       window.dispatchEvent(new CustomEvent('noclip:route', { detail: { path } }));
     }
   });

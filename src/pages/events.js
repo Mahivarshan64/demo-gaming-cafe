@@ -36,8 +36,8 @@ export function renderEvents(root) {
       <div class="shell split-golden">
         <div class="hud-frame hud-frame--active interactive-surface">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span class="mono accent-text" style="font-size:12px;">NEXT CHECK-IN · ${targetDisplay.toUpperCase()}</span>
-            <span class="mono" style="font-size:12px;">${t.slotsLeft} / ${t.slotsTotal} SLOTS LEFT</span>
+            <span class="mono accent-text" style="font-size:12px;">Next check-in · ${targetDisplay}</span>
+            <span class="mono" style="font-size:12px;">${t.slotsLeft} of ${t.slotsTotal} slots left</span>
           </div>
 
           <div class="countdown-grid" aria-live="off" aria-label="Countdown to next tournament">
@@ -73,7 +73,7 @@ export function renderEvents(root) {
 
         <aside class="hud-frame interactive-surface" style="display:flex; flex-direction:column; justify-content:space-between; gap:21px;">
           <div>
-            <span class="mono muted" style="font-size:12px;">WEEKLY PRIZE POOL</span>
+            <span class="mono muted" style="font-size:12px;">Weekly prize pool</span>
             <div style="font-family:var(--font-display); font-size:var(--t-h1); color:var(--c-accent); line-height:1; margin-top:8px;">${t.prizePool}</div>
             <p class="muted" style="margin-top:13px; font-size:15px;">
               Paid directly via UPI right after the final map. Bring your own mouse and headset if preferred, or use our arena peripherals.
@@ -97,7 +97,7 @@ export function renderEvents(root) {
     <section class="band band--carbon">
       <div class="shell">
         <div class="section-head">
-          <span class="mono muted" style="font-size:12px;">RECENT RESULTS // SAMPLE LADDER</span>
+          <span class="mono muted" style="font-size:12px;">Recent results · sample ladder</span>
           <h2 class="section-title--md">Past Friday winners</h2>
         </div>
 
@@ -136,7 +136,7 @@ export function renderEvents(root) {
     <section class="band band--solid">
       <div class="shell">
         <div class="section-head">
-          <span class="mono muted" style="font-size:12px;">PRIVATE ARENA BLOCKS</span>
+          <span class="mono muted" style="font-size:12px;">Private arena blocks</span>
           <h2 class="section-title--md">LAN nights, birthdays, and college teams</h2>
         </div>
 
@@ -149,7 +149,7 @@ export function renderEvents(root) {
               return `
                 <article class="hud-frame interactive-surface" style="display:flex; flex-direction:column; justify-content:space-between; gap:21px;">
                   <div>
-                    <span class="mono accent-text" style="font-size:12px;">${b.tag.toUpperCase()}</span>
+                    <span class="mono accent-text" style="font-size:12px;">${b.tag}</span>
                     <h3 style="font-size:var(--t-h3); margin-top:8px;">${b.title}</h3>
                     <p class="muted" style="margin-top:13px; font-size:15px;">${b.summary}</p>
                   </div>

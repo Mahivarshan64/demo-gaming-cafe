@@ -95,7 +95,7 @@ export function renderRates(root) {
 
         <div class="night-pass-bar">
           <div>
-            <span class="mono accent-text" style="font-size:12px;">WEEKEND LATE SHIFT · ${CONFIG.nightPass.schedule.toUpperCase()}</span>
+            <span class="mono accent-text" style="font-size:12px;">Weekend late shift · ${CONFIG.nightPass.schedule}</span>
             <h3 style="font-size:var(--t-h3); margin-top:5px;">${CONFIG.nightPass.name}</h3>
             <p class="muted" style="margin-top:5px;">${CONFIG.nightPass.note}</p>
           </div>
@@ -132,7 +132,7 @@ export function renderRates(root) {
         <div class="split-golden">
           <form id="slot-finder-form" class="hud-frame hud-form interactive-surface" novalidate>
             <fieldset style="border:0; padding:0; margin:0;">
-              <legend class="mono muted" style="font-size:12px; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px;">Device type</legend>
+              <legend class="mono muted" style="font-size:12px; margin-bottom:8px;">Device type</legend>
               <div class="device-radio-group">
                 ${CONFIG.devices
                   .map(
@@ -188,7 +188,7 @@ export function renderRates(root) {
 
           <aside class="hud-frame hud-frame--active quote-panel interactive-surface" aria-live="polite">
             <div>
-              <span class="mono muted" style="font-size:12px;">ESTIMATED TOTAL (INR)</span>
+              <span class="mono muted" style="font-size:12px;">Estimated total (INR)</span>
               <div id="sf-total" class="quote-total" style="margin-top:8px;">₹320</div>
               <p id="sf-savings" class="mono accent-text" style="font-size:12px; margin-top:8px; min-height:18px;"></p>
 
@@ -216,7 +216,7 @@ export function renderRates(root) {
     <section class="band band--solid">
       <div class="shell">
         <div class="section-head">
-          <span class="mono muted" style="font-size:12px;">PRIORITY ACCESS · MEMBERS SKIP THE QUEUE</span>
+          <span class="mono muted" style="font-size:12px;">Priority access · members skip the queue</span>
           <h2 class="section-title--md">Prepaid hour memberships</h2>
         </div>
 
@@ -230,7 +230,7 @@ export function renderRates(root) {
                 <article class="hud-frame ${m.featured ? 'hud-frame--active' : ''} interactive-surface" style="display:flex; flex-direction:column; justify-content:space-between; gap:21px;">
                   <div>
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <span class="mono" style="font-size:12px; color:${m.featured ? 'var(--c-accent)' : 'var(--c-chrome)'};">${m.tier.toUpperCase()} PASS</span>
+                      <span class="mono" style="font-size:12px; color:${m.featured ? 'var(--c-accent)' : 'var(--c-chrome)'};">${m.tier} pass</span>
                       <span class="mono muted" style="font-size:12px;">₹${m.effectiveHourly}/hr avg</span>
                     </div>
                     <div class="tier-price">₹${m.price.toLocaleString('en-IN')}</div>

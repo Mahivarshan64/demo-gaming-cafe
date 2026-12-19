@@ -31,14 +31,14 @@ export function renderSetup(root) {
       <div class="shell">
         <div class="explode-sticky">
           <div class="explode-hud-bar">
-            <span class="mono" style="font-size:12px; color:var(--c-chrome);">LAYER SEPARATION</span>
+            <span class="mono" style="font-size:12px; color:var(--c-chrome);">Layer separation</span>
             <div class="explode-progress-track" aria-hidden="true">
               <div class="explode-progress-fill"></div>
             </div>
-            <span class="mono accent-text" style="font-size:12px;">SCROLL</span>
+            <span class="mono accent-text" style="font-size:12px;">Scroll</span>
           </div>
-          <p class="mono muted" style="font-size:13px; max-width:44ch;">
-            Shell, sticks, buttons, and core separate on scroll with live arena specs, then snap back into lock.
+          <p class="mono muted" style="font-size:13px; max-width:46ch;">
+            Shell, touchpad, buttons, core, and sticks separate along clear axes with live arena specs, then snap back into lock.
           </p>
         </div>
       </div>
@@ -78,7 +78,7 @@ export function renderSetup(root) {
                   </figure>
                   <div style="display:flex; flex-direction:column; gap:13px;">
                     <div style="display:flex; justify-content:space-between; align-items:baseline; gap:13px; flex-wrap:wrap;">
-                      <span class="mono muted" style="font-size:12px;">ZONE 0${idx + 1} · ${dev.count} ${dev.unitLabel.toUpperCase()}</span>
+                      <span class="mono muted" style="font-size:12px;">Zone 0${idx + 1} · ${dev.count} ${dev.unitLabel}</span>
                       <span class="mono accent-text" style="font-size:15px;">${dev.rateLabel}</span>
                     </div>
                     <h3 style="font-size:var(--t-h3);">${dev.name}</h3>
@@ -107,7 +107,7 @@ export function renderSetup(root) {
                     <figcaption class="holo-label">${img.label}</figcaption>
                   </figure>
                   <div style="display:flex; flex-direction:column; gap:13px;">
-                    <span class="mono muted" style="font-size:12px;">SUPPORT 0${idx + 1} · ${extra.metric.toUpperCase()}</span>
+                    <span class="mono muted" style="font-size:12px;">Support 0${idx + 1} · ${extra.metric}</span>
                     <h3 style="font-size:var(--t-h3);">${extra.name}</h3>
                     <p class="muted">${extra.detail}</p>
                     <p class="mono" style="font-size:13px; color:var(--c-ice); padding-top:8px; border-top:1px solid var(--line-subtle);">${extra.specs}</p>

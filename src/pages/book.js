@@ -77,7 +77,7 @@ export function renderBook(root, { searchParams }) {
             </div>
 
             <div class="field" style="justify-content:flex-end;">
-              <span class="mono muted" style="font-size:12px;">LIVE ESTIMATE</span>
+              <span class="mono muted" style="font-size:12px;">Live estimate</span>
               <div id="bk-estimate" class="mono accent-text" style="font-size:27.5px; line-height:1.2;">₹320</div>
             </div>
           </div>
@@ -97,7 +97,7 @@ export function renderBook(root, { searchParams }) {
         <div id="alerts" style="display:grid; gap:21px; align-content:start;">
           <form id="alerts-form" class="hud-frame hud-form interactive-surface">
             <div>
-              <span class="mono accent-text" style="font-size:12px;">WEEKLY FRIDAY DROPS</span>
+              <span class="mono accent-text" style="font-size:12px;">Weekly Friday drops</span>
               <h2 style="font-size:var(--t-h3); margin-top:5px;">Get tournament alerts on WhatsApp</h2>
               <p class="muted" style="font-size:14px; margin-top:8px;">
                 One message every Thursday with the Friday ${CONFIG.events.nextTournament.prizePool} bracket link and remaining slots. No spam.
@@ -158,7 +158,7 @@ export function renderBook(root, { searchParams }) {
     <section class="band band--carbon">
       <div class="shell">
         <div class="section-head">
-          <span class="mono muted" style="font-size:12px;">${CONFIG.location.area.toUpperCase()}, ${CONFIG.location.city.toUpperCase()}</span>
+          <span class="mono muted" style="font-size:12px;">${CONFIG.location.area}, ${CONFIG.location.city}</span>
           <h2 class="section-title--md">Find the arena</h2>
         </div>
         <iframe
